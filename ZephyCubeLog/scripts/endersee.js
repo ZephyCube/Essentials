@@ -13,6 +13,7 @@ import { showForm } from "./modules.js";
 const ENTITY = "zc:ender_viewer";
 const SIZE = 27;
 const sessions = new Map(); // staff id -> session
+const HAS_OPEN_EVENT = !!world.afterEvents.entityContainerOpened;
 
 function sig(item) {
   if (!item) return "";
@@ -52,7 +53,8 @@ export function startEnderSee(gate, audit) {
     }
     const last = [];
     for (let i = 0; i < SIZE; i++) last.push(sig(ender.getItem(i)));
-    sessions.set(staff.id, { staff, target, entity, last, opened: false, since: system.currentTick, changes: 0 });
+    // names are kept: a player who left can no longer be read
+    sessions.set(staff.id, { staff, target, staffName: staff.name, targetName: target.name, entity, last, opened: false, since: system.currentTick, changes: 0 });
     system.runTimeout(() => {
       try { staff.playAnimation("animation.r4isen1920_invsee.player.riding.cancel", { stopExpression: "q.is_sneaking || !q.is_riding" }); } catch { }
     }, 2);
@@ -69,7 +71,7 @@ export function startEnderSee(gate, audit) {
       s.entity.remove();
     } catch { }
     if (why) { try { s.staff.sendMessage(`§e${why}`); } catch { } }
-    audit(s.staff.name, "closed the ender chest of", s.target.name ?? "?", s.changes ? `${s.changes} change(s)` : "no changes");
+    try { audit(s.staffName, "closed the ender chest of", s.targetName, s.changes ? `${s.changes} change(s)` : "no changes"); } catch { }
   }
 
   // copies changes across; the target's ender chest wins when both sides changed the same slot
@@ -87,7 +89,7 @@ export function startEnderSee(gate, audit) {
         ender.setItem(i, p); // the staff member changed the slot: write it to the real ender chest
         s.changes++;
         const before = s.last[i] ? s.last[i].split("|") : undefined;
-        audit(s.staff.name, p ? "put into" : "took from", `the ender chest of ${s.target.name}`,
+        audit(s.staffName, p ? "put into" : "took from", `the ender chest of ${s.targetName}`,
           `slot ${i + 1}: ${p ? describe(p) : "empty"}${before ? ` (was ${before[1]}x ${short(before[0])})` : ""}`);
       }
       s.last[i] = sig(ender.getItem(i));
@@ -99,26 +101,30 @@ export function startEnderSee(gate, audit) {
     for (const s of [...sessions.values()]) {
       try {
         if (!s.staff.isValid) { close(s); continue; }
-        if (!s.target.isValid) { close(s, `${s.target.name ?? "The player"} left: the ender chest viewer closed.`); continue; }
+        if (!s.target.isValid) { close(s, `${s.targetName} left: the ender chest viewer closed.`); continue; }
         if (!s.entity.isValid) { close(s); continue; }
         if (gate(s.staff)) { close(s, "EnderSee was turned off."); continue; }
         if (!sync(s)) { close(s); continue; }
         // left the seat without opening the chest (sneaking), or never opened it within 60 s
         const riders = s.entity.getComponent("minecraft:rideable")?.getRiders() ?? [];
         if (!riders.some((r) => r.id === s.staff.id) && !s.opened) close(s);
-        else if (!s.opened && system.currentTick - s.since > 1200) close(s, "The ender chest viewer timed out.");
-      } catch { close(s); }
+        // (without the "opened" event the screen cannot be told apart from waiting, so there is no timeout then)
+        else if (HAS_OPEN_EVENT && !s.opened && system.currentTick - s.since > 1200) close(s, "The ender chest viewer timed out.");
+      } catch { if (sessions.has(s.staff.id)) close(s); }
     }
   }, 2);
 
+  // (optional chaining: on a server without these events EnderSee still loads instead of stopping the whole pack)
   world.afterEvents.entityContainerOpened?.subscribe((ev) => {
     try { for (const s of sessions.values()) if (ev.entity?.id === s.entity.id) s.opened = true; } catch { }
   });
-  world.afterEvents.entityContainerClosed.subscribe((ev) => {
+  world.afterEvents.entityContainerClosed?.subscribe((ev) => {
     try { for (const s of [...sessions.values()]) if (ev.entity?.id === s.entity.id) close(s); } catch { }
   });
+  // the staff member left with the screen open: copy their last changes, then empty and remove the viewer
+  // (removing it without emptying it first could leave the copied items behind)
   world.afterEvents.playerLeave.subscribe((ev) => {
-    for (const s of [...sessions.values()]) if (s.staff.id === ev.playerId) { try { s.entity.remove(); } catch { } sessions.delete(ev.playerId); }
+    for (const s of [...sessions.values()]) if (s.staff.id === ev.playerId) { try { close(s); } catch { sessions.delete(ev.playerId); } }
   });
   // a viewer entity left over from a crash or reload: remove it (it holds nothing the player still needs)
   system.runTimeout(() => {

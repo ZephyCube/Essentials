@@ -1,4 +1,4 @@
-# ZephyCube Log 1.10.0
+# ZephyCube Log 1.10.1
 
 Activity logger with an in-game viewer, a chest scanner and a TPS monitor. Originally created by iHarvs (@iharvs). Logs are stored in the world, one set per day. Needs Minecraft 1.26.30 or newer (since 1.9.0, for InvSee) and the Log resource pack.
 

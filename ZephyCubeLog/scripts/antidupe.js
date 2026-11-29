@@ -84,7 +84,7 @@ export function startAntiDupe(on, report) {
     }
   }, 10);
 
-  // ---------------------------------------------------------------- disable_bundles (off by default)
+  // ---------------------------------------------------------------- disable_bundles (on by default)
   world.beforeEvents.itemUse.subscribe((ev) => {
     try {
       if (!on("disable_bundles") || !isBundle(ev.itemStack?.typeId)) return;
@@ -146,6 +146,7 @@ export function startAntiDupe(on, report) {
       if (face === undefined || face < 2) return;
       if (facing(ev.block) !== face) return;
       ev.cancel = true;
+      if (ev.isFirstEvent === false) return; // holding the button repeats the event: report once
       const p = ev.player, pos = fl(ev.block.location), d = ev.block.dimension.id;
       system.run(() => {
         try { p.playSound("note.bass", { pitch: 0.5 }); } catch { }
@@ -288,6 +289,11 @@ export function startAntiDupe(on, report) {
   const invKey = (id) => `zclog:inv:${id}`;
   const committed = new Map(); // player id -> counts
   const pendingGain = new Map(); // player id -> first time an unconfirmed gain was seen
+  // players who joined and were not checked yet. They are not tracked until the join check has run: a gain still
+  // pending from before they left would otherwise be saved as confirmed first, and the check would find nothing.
+  const joining = new Set();
+  world.afterEvents.playerJoin.subscribe((ev) => { joining.add(ev.playerId); });
+  world.afterEvents.playerLeave.subscribe((ev) => { joining.delete(ev.playerId); pendingGain.delete(ev.playerId); committed.delete(ev.playerId); });
   function counts(p) {
     const o = {};
     const inv = p.getComponent("minecraft:inventory")?.container;
@@ -310,6 +316,7 @@ export function startAntiDupe(on, report) {
     if (!on("inventory_sync")) return;
     const now = Date.now();
     for (const p of world.getAllPlayers()) {
+      if (joining.has(p.id)) continue;
       try {
         const cur = counts(p), old = loadCommitted(p.id);
         const gained = Object.keys(cur).some((k) => cur[k] > (old[k] ?? 0));
@@ -325,6 +332,7 @@ export function startAntiDupe(on, report) {
     const p = ev.player;
     system.runTimeout(() => {
       try {
+        if (p.isValid) joining.delete(p.id);
         if (!on("inventory_sync") || !p.isValid) return;
         committed.delete(p.id);
         let s;
