@@ -25,13 +25,23 @@ const modOn = defineModules("zclog", "zc:logmodules", "Log", [
   { key: "invsee", name: "InvSee", label: "operators view and edit a player's inventory, armor and off hand (/zc:invsee or the Inventory Viewer item)" },
   ...ANTI_DUPE_MODULES,
 ]);
+// Operator permission only. PlayerPermissionLevel is Visitor 0, Member 1, Operator 2, Custom 3: "Custom" players are
+// not operators, so the level must equal Operator (a ">= 2" check let every Custom player in).
+function isOperator(p) {
+  try {
+    const level = p.playerPermissionLevel;
+    if (typeof level === "number") return level === (mc.PlayerPermissionLevel?.Operator ?? 2);
+    if (typeof level === "string") return level === "Operator";
+    if (typeof p.isOp === "function") return p.isOp();
+  } catch {}
+  return false;
+}
 // InvSee (invsee.js) asks this before its command or the Inventory Viewer item does anything: a message = not allowed.
 // Staff: operators, or the tags admin / moderator / mod, or the feature's own tag (zc:invsee / zc:endersee, set in /zc:perms).
 function isInvseeStaff(p, tag = "zc:invsee") {
   try {
     if (["admin", "moderator", "mod", tag].some(t => p.hasTag(t))) return true;
-    const level = p.playerPermissionLevel;
-    return typeof level === "number" ? level >= 2 : level === "Operator";
+    return isOperator(p);
   } catch { return false; }
 }
 globalThis.__zcInvseeGate = (p) => {
@@ -504,12 +514,8 @@ system.runInterval(flushToDatabase, CONFIG.saveIntervalTicks);
 function canViewLogs(player) {
   try {
     if (player.hasTag(CONFIG.viewerTag)) return true;
-    const level = player.playerPermissionLevel;
-    if (typeof level === "number") return level >= 2;      // operator
-    if (typeof level === "string") return level === "Operator";
-    if (typeof player.isOp === "function") return player.isOp();
-  } catch {}
-  return false;
+  } catch { return false; }
+  return isOperator(player);
 }
 
 // A form cannot open while chat is still open, so keep trying for a few seconds.
@@ -557,6 +563,7 @@ const FILTERS = [
   { label: "Items\n§8chests, drops, crafting", cat: "I" },
   { label: "Redstone\n§8pistons, levers, buttons", cat: "R" },
   { label: "§cAnti-dupe\n§8dupes that were blocked", cat: "D" },
+  { label: "§6Staff\n§8staff actions, EnderSee changes", cat: "S" },
   { label: "Search\n§8player name, block, anything", cat: "search" },
 ];
 
@@ -838,6 +845,7 @@ subscribe("playerInteractWithBlock (scanner)", world.beforeEvents.playerInteract
   if (!SCANNABLE.test(e.block?.typeId ?? "")) return;
   if (!canViewLogs(e.player)) return; // everyone else just uses the item normally
   e.cancel = true;                    // do not open the container
+  if (e.isFirstEvent === false) return; // holding the button repeats the event: open the scanner once, not once per repeat
   const { player, block } = e;
   system.run(() => openScanner(player, block));
 });

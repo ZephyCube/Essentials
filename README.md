@@ -1,6 +1,6 @@
 <p align="center"><img src="logo.png" alt="ZephyCube" width="160"></p>
 
-# ZephyCube Log v1.10.0
+# ZephyCube Log v1.10.1
 
 Activity logger with an in-game viewer, a chest scanner and a TPS monitor. Originally created by iHarvs (@iharvs). Logs are stored in the world, one set per day. Needs Minecraft 1.26.30 or newer (since 1.9.0, for InvSee) and the Log resource pack.
 
@@ -9,7 +9,7 @@ Activity logger with an in-game viewer, a chest scanner and a TPS monitor. Origi
 
 ## Install
 
-Download `ZephyCubeLog-v1.10.0-BP.mcaddon` (behavior pack) and `ZephyCubeLog-v1.10.0-RP.mcaddon` (resource pack) from the Releases page and open both. Or install by hand: copy the `ZephyCubeLog` folder into your world's `behavior_packs` folder and `ZephyCubeLog-RP` into `resource_packs`, then add each pack's `uuid` and `version` (from its `manifest.json`) to the world's `world_behavior_packs.json` / `world_resource_packs.json`. Needs `@minecraft/server` 2.9.0 and `@minecraft/server-ui` 2.1.0.
+Download `ZephyCubeLog-v1.10.1-BP.mcaddon` (behavior pack) and `ZephyCubeLog-v1.10.1-RP.mcaddon` (resource pack) from the Releases page and open both. Or install by hand: copy the `ZephyCubeLog` folder into your world's `behavior_packs` folder and `ZephyCubeLog-RP` into `resource_packs`, then add each pack's `uuid` and `version` (from its `manifest.json`) to the world's `world_behavior_packs.json` / `world_resource_packs.json`. Needs `@minecraft/server` 2.9.0 and `@minecraft/server-ui` 2.1.0.
 
 ## Features (modules)
 `/zc:logmodules` opens a menu with a switch per module (from the console it lists them); `/zc:logmodules <module> on|off` also works. Saved in the world. Turning a module off stops new lines of that kind; saved lines stay readable.
