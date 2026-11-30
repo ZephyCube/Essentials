@@ -1,6 +1,6 @@
 <p align="center"><img src="logo.png" alt="Essentials" width="160"></p>
 
-# Essentials v2.0.0
+# Essentials v2.1.0
 
 General server add-on: an activity logger with an in-game viewer, a chest scanner, a TPS monitor, InvSee and EnderSee, anti-dupe, double doors and a join welcome message. Formerly **ZephyCube Log**; logging originally created by iHarvs (@iharvs). Logs are stored in the world, one set per day. Needs Minecraft 1.26.30 or newer (since 1.9.0, for InvSee) and the Essentials resource pack.
 
@@ -12,7 +12,7 @@ General server add-on: an activity logger with an in-game viewer, a chest scanne
 > [!IMPORTANT]
 > Updating from ZephyCube Log: the pack keeps the same UUIDs, so your world's pack lists and saved logs stay as they are. Delete the old `ZephyCubeLog` and `ZephyCubeLog-RP` folders before adding `Essentials` and `Essentials-RP`, because two folders with the same UUID conflict.
 
-Download `Essentials-v2.0.0-BP.mcaddon` (behavior pack) and `Essentials-v2.0.0-RP.mcaddon` (resource pack) from the Releases page and open both. Or install by hand: copy the `Essentials` folder into your world's `behavior_packs` folder and `Essentials-RP` into `resource_packs`, then add each pack's `uuid` and `version` (from its `manifest.json`) to the world's `world_behavior_packs.json` / `world_resource_packs.json`. Needs `@minecraft/server` 2.9.0 and `@minecraft/server-ui` 2.1.0.
+Download `Essentials-v2.1.0-BP.mcaddon` (behavior pack) and `Essentials-v2.1.0-RP.mcaddon` (resource pack) from the Releases page and open both. Or install by hand: copy the `Essentials` folder into your world's `behavior_packs` folder and `Essentials-RP` into `resource_packs`, then add each pack's `uuid` and `version` (from its `manifest.json`) to the world's `world_behavior_packs.json` / `world_resource_packs.json`. Needs `@minecraft/server` 2.9.0 and `@minecraft/server-ui` 2.1.0.
 
 ## Features (modules)
 `/zc:essentials` opens a menu with a switch per module (from the console it lists them); `/zc:essentials <module> on|off` also works (the old name `/zc:logmodules` still works too). Saved in the world. Turning a module off stops new lines of that kind; saved lines stay readable.
@@ -32,7 +32,7 @@ Download `Essentials-v2.0.0-BP.mcaddon` (behavior pack) and `Essentials-v2.0.0-R
 | EnderSee (`endersee`) | staff (operators, or players with the tag `admin`, `moderator`, `mod` or `zc:endersee`) open an online player's ender chest as a normal chest screen and change it: `/zc:endersee [player]`, then press the inventory key. Changes go straight to the player's real ender chest (enchantments, names and shulker contents are kept), and every item taken or put is logged as a STAFF line. If both change the same slot at the same moment, the player's ender chest wins. Offline players cannot be opened |
 | InvSee (`invsee`) | staff (operators, or players with the tag `admin`, `moderator`, `mod` or `zc:invsee`) open a player's inventory, armor and off hand and change them; for everyone else the command and the item do nothing: `/zc:invsee [player]`, or use the Inventory Viewer item (`/give @s r4isen1920_invsee:inventory`) and pick a player. InvSee v2.0.0 by r4isen1920, merged; needs the Essentials resource pack for its screen |
 | Double doors (`doors`) | opening or closing one half of a double door also opens or closes the other half. Wooden doors only (iron doors stay redstone-only). Sneak while clicking to move one half alone |
-| Welcome message (`welcome`) | a player who joins gets `[!] Welcome to <server> server, enjoy your stay!` in chat. Set the server name with `/zc:welcome "<server name>"` (default WhitemaneSMP) |
+| Welcome message (`welcome`) | a player who joins gets `[!] Welcome to <server> server, enjoy your stay!` in chat, followed by up to 10 extra rows you add (rules, Discord link, ...). `/zc:welcome` opens an editor: the server name (default WhitemaneSMP), one field per row (empty a field to remove that row) and an empty field to add a row. Rows can use `&` color codes, e.g. `&e` for yellow |
 
 ## Anti-dupe (modules)
 Merged from DupeGuard 1.5.0 and Anti Dupe Bundle by GoodmorningDat, rewritten for this pack. They replace the old "possible dupe" and "impossible stack" hints: dupes are now blocked. All are off by default except `disable_bundles`; turn the others on in `/zc:essentials`. Everything they block is logged in the DUPE category of the viewer (the "Anti-dupe" filter) and sent to operators and `zc_logs` players.
@@ -55,7 +55,11 @@ Other built-in behaviour: on join, every player's name and id are saved as the p
 | `/zc:logs` | operators, or players with the `zc_logs` tag | Open the viewer (pick a day, filter Player/Blocks/Entity/Items/Redstone/Dupe/Staff, search) |
 | `/zc:tps` | operators | Show server TPS |
 | `/zc:essentials [module] [on\|off]` | operators | Open the modules menu, or turn one module on or off (old name `/zc:logmodules` also works) |
-| `/zc:welcome ["server name"]` | operators | Show the join welcome message, or change the server name in it |
+| `/zc:welcome` | operators | Open the welcome message editor (from the console: show the message) |
+| `/zc:welcome name "<server name>"` | operators | Change the server name in the welcome message |
+| `/zc:welcome add "<text>"` | operators | Add a row at the end of the welcome message |
+| `/zc:welcome remove <row>` | operators | Remove an extra row (row 1 is the first row after the welcome line) |
+| `/zc:welcome list` | operators | Show the welcome message with row numbers |
 | `/zc:endersee [player]` | staff (operators, tags `admin` / `moderator` / `mod` / `zc:endersee`) | Open a player's ender chest to view and edit it (EnderSee); without a player, a menu to pick one |
 | `/zc:invsee [player]` | staff (operators, tags `admin` / `moderator` / `mod` / `zc:invsee`) | Open a player's inventory to view and edit it (InvSee); without a player, a menu to pick one |
 | `/zc:perms [player]` | operators | Permissions menu for all the add-ons: pick a player, then switch each permission tag on or off (from the console it lists who has what) |
@@ -86,7 +90,7 @@ Every permission tag that one of the add-ons reads, in one place. Turning one on
 | Can hit and be hit on PvE days | `zc:pvpday_bypass` | none | Combatlog |
 
 ## Storage
-World properties `zclogs:index`, `zclogs:<day>:<n>` (log pages), `zclog:modules`, `zclog:server_name` (welcome message server name). The keys keep their old names so existing logs and settings carry over.
+World properties `zclogs:index`, `zclogs:<day>:<n>` (log pages), `zclog:modules`, `zclog:server_name` (welcome message server name), `zclog:welcome_rows` (extra welcome rows). The keys keep their old names so existing logs and settings carry over.
 
 ## Notes
 

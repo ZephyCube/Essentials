@@ -1,15 +1,23 @@
 // Essentials extras: double doors and the join welcome message. Each is a module in /zc:essentials.
 //   doors:   opening or closing one half of a double door also opens or closes the other half
 //            (wooden doors only; iron doors stay redstone-only). Sneak while clicking to move one half alone.
-//   welcome: a player who joins gets "[!] Welcome to <server> server, enjoy your stay!" in chat.
-//            /zc:welcome shows the server name, /zc:welcome "<server name>" changes it (operators).
+//   welcome: a player who joins gets "[!] Welcome to <server> server, enjoy your stay!" in chat, followed by any
+//            extra rows the operators added (rules, Discord link, ...). Operators edit it with /zc:welcome:
+//              /zc:welcome                      a player gets the editor menu; the console gets the message as it is
+//              /zc:welcome name "<server>"      change the server name
+//              /zc:welcome add "<text>"         add a row at the end
+//              /zc:welcome remove <row>         remove an extra row (1 = the first row after the welcome line)
+//              /zc:welcome list                 show the message with row numbers
+//            Rows can use color codes with & or § (for example &e for yellow); they start white.
 import * as mc from "@minecraft/server";
+import { ModalFormData } from "@minecraft/server-ui";
+import { showForm } from "./modules.js";
 
 const { world, system } = mc;
 
 export const ESSENTIALS_MODULES = [
   { key: "doors", name: "Double doors", label: "opening one half of a double door opens the other half too (sneak to open one half)" },
-  { key: "welcome", name: "Welcome message", label: "players who join get a welcome message in chat (/zc:welcome sets the server name)" },
+  { key: "welcome", name: "Welcome message", label: "players who join get a welcome message in chat (/zc:welcome edits the server name and extra rows)" },
 ];
 
 const SERVER_NAME_KEY = "zclog:server_name";
@@ -23,8 +31,61 @@ function serverName() {
   return DEFAULT_SERVER_NAME;
 }
 
-export function welcomeText(name = serverName()) {
-  return `§7[§e!§7] §fWelcome to §e${name}§f server, enjoy your stay!`;
+const ROWS_KEY = "zclog:welcome_rows";
+const MAX_ROWS = 10;
+const MAX_ROW_LENGTH = 200;
+
+// Extra rows after the welcome line, as the operators typed them.
+function extraRows() {
+  try {
+    const v = JSON.parse(String(world.getDynamicProperty(ROWS_KEY) ?? "[]"));
+    if (Array.isArray(v)) return v.filter((r) => typeof r === "string" && r.trim()).slice(0, MAX_ROWS);
+  } catch {}
+  return [];
+}
+
+function saveRows(rows) {
+  try { world.setDynamicProperty(ROWS_KEY, JSON.stringify(rows.slice(0, MAX_ROWS))); } catch {}
+}
+
+function cleanRow(text) {
+  return String(text ?? "").replace(/[\r\n]+/g, " ").trim().slice(0, MAX_ROW_LENGTH);
+}
+
+// "&e" works like "§e", so colors can be typed on any keyboard.
+function colorRow(text) {
+  return "§f" + text.replace(/&([0-9a-fk-or])/gi, "§$1");
+}
+
+export function welcomeText(name = serverName(), rows = extraRows()) {
+  return [`§7[§e!§7] §fWelcome to §e${name}§f server, enjoy your stay!`, ...rows.map(colorRow)].join("\n§r");
+}
+
+function numberedText(name = serverName(), rows = extraRows()) {
+  const lines = [`§7Welcome message (server name: §f${name}§7):`, welcomeText(name, []) ];
+  rows.forEach((r, i) => lines.push(`§7${i + 1}.§r ${colorRow(r)}`));
+  if (!rows.length) lines.push("§7No extra rows. Add one with /zc:welcome add \"<text>\"");
+  return lines.join("\n§r");
+}
+
+// One form for everything: the server name, one field per extra row (empty a field to remove that row),
+// and an empty field at the end to add a row.
+async function openWelcomeEditor(player) {
+  const name = serverName();
+  const rows = extraRows();
+  const form = new ModalFormData().title("Welcome message");
+  form.textField("Server name\n§7Welcome to <server name> server, enjoy your stay!", "server name", { defaultValue: name });
+  rows.forEach((r, i) => form.textField(`Row ${i + 1}§7 (empty it to remove the row)`, "text", { defaultValue: r }));
+  if (rows.length < MAX_ROWS) form.textField("Add a row§7 (& color codes work, e.g. &e yellow)", "text");
+  form.submitButton("Save");
+  const r = await showForm(player, form);
+  if (!r || r.canceled || !r.formValues) return;
+  const vals = r.formValues.map((v) => cleanRow(v));
+  const newName = vals[0].slice(0, 48) || name;
+  const newRows = vals.slice(1).filter((v) => v);
+  try { world.setDynamicProperty(SERVER_NAME_KEY, newName); } catch {}
+  saveRows(newRows);
+  try { player.sendMessage(`Welcome message saved. Players who join will see:\n${welcomeText(newName, newRows)}`); } catch {}
 }
 
 /* ---------- double doors ---------- */
@@ -117,20 +178,54 @@ export function startEssentials(modOn) {
   });
 
   system.beforeEvents.startup.subscribe((init) => {
+    const ok = (message) => ({ status: mc.CustomCommandStatus.Success, message });
+    const fail = (message) => ({ status: mc.CustomCommandStatus.Failure, message });
     init.customCommandRegistry.registerCommand(
       {
         name: "zc:welcome",
-        description: "Essentials: show or change the server name in the join welcome message",
+        description: "Essentials: edit the join welcome message (name <server> | add <text> | remove <row> | list)",
         permissionLevel: mc.CommandPermissionLevel.GameDirectors,
         cheatsRequired: false,
-        optionalParameters: [{ name: "server_name", type: mc.CustomCommandParamType.String }],
+        optionalParameters: [
+          { name: "action", type: mc.CustomCommandParamType.String },
+          { name: "text", type: mc.CustomCommandParamType.String },
+        ],
       },
-      (origin, name) => {
-        const v = typeof name === "string" ? name.trim() : "";
-        if (!v) return { status: mc.CustomCommandStatus.Success, message: `Welcome message: ${welcomeText()}§r\nChange the server name with /zc:welcome "<server name>"` };
-        if (v.length > 48) return { status: mc.CustomCommandStatus.Failure, message: "The server name can be at most 48 characters." };
+      (origin, action, text) => {
+        const act = typeof action === "string" ? action.trim().toLowerCase() : "";
+        const arg = cleanRow(text);
+        if (!act) {
+          const src = origin.sourceEntity;
+          if (src?.typeId === "minecraft:player") {
+            system.run(() => { openWelcomeEditor(src).catch(() => {}); });
+            return ok("Close the chat to open the welcome message editor.");
+          }
+          return ok(numberedText());
+        }
+        if (act === "list") return ok(numberedText());
+        if (act === "add") {
+          if (!arg) return fail('Write the row in quotes: /zc:welcome add "<text>"');
+          const rows = extraRows();
+          if (rows.length >= MAX_ROWS) return fail(`The welcome message can have at most ${MAX_ROWS} extra rows. Remove one first.`);
+          rows.push(arg);
+          system.run(() => saveRows(rows));
+          return ok(`Row ${rows.length} added. Players who join will see:\n${welcomeText(serverName(), rows)}`);
+        }
+        if (act === "remove") {
+          const rows = extraRows();
+          const n = Number.parseInt(arg, 10);
+          if (!rows.length) return fail("There are no extra rows to remove.");
+          if (!(n >= 1 && n <= rows.length)) return fail(`Pick a row from 1 to ${rows.length}: /zc:welcome remove <row>. See the rows with /zc:welcome list`);
+          const [gone] = rows.splice(n - 1, 1);
+          system.run(() => saveRows(rows));
+          return ok(`Row ${n} removed (${colorRow(gone)}§r).`);
+        }
+        // "name <server>", or the old form /zc:welcome "<server name>"
+        const v = act === "name" ? arg : cleanRow(`${action} ${text ?? ""}`);
+        if (!v) return fail('Write the server name in quotes: /zc:welcome name "<server name>"');
+        if (v.length > 48) return fail("The server name can be at most 48 characters.");
         system.run(() => { try { world.setDynamicProperty(SERVER_NAME_KEY, v); } catch {} });
-        return { status: mc.CustomCommandStatus.Success, message: `Welcome message is now: ${welcomeText(v)}` };
+        return ok(`Server name set. Players who join will see:\n${welcomeText(v)}`);
       }
     );
   });
