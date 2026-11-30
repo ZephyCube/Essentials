@@ -32,12 +32,15 @@ jobs:
           REBUILD: ${{ inputs.rebuild || false }}
         run: |
           set -euo pipefail
-          PACK=ZephyCubeLog
-          LEGACY=ZephyCubeLogs # the pack folder's old name; commits from before the rename are built under the new name
+          PACK=Essentials
+          LEGACY="ZephyCubeLog ZephyCubeLogs" # the pack folder's old names; commits from before a rename are built under the new name
           # Builds the release files of commit $1 for tag $2 into build/ and lists them in FILES.
           build() {
             rm -rf build && mkdir -p build/src && git archive "$1" | tar -x -C build/src
-            if [ -n "$LEGACY" ] && [ ! -d "build/src/$PACK" ] && [ -d "build/src/$LEGACY" ]; then mv "build/src/$LEGACY" "build/src/$PACK"; fi
+            for old in $LEGACY; do
+              if [ ! -d "build/src/$PACK" ] && [ -d "build/src/$old" ]; then mv "build/src/$old" "build/src/$PACK"; fi
+              if [ ! -d "build/src/$PACK-RP" ] && [ -d "build/src/$old-RP" ]; then mv "build/src/$old-RP" "build/src/$PACK-RP"; fi
+            done
             local name="$PACK-$2"
             # Zip: the pack folder (and its resource pack, if it has one). .mcpack: the behavior pack files at the root.
             # -BP.mcaddon / -RP.mcaddon: the behavior / resource pack folder.
@@ -52,7 +55,7 @@ jobs:
           }
           declare -A SEEN=()
           for sha in $(git rev-list --reverse HEAD); do
-            VERSION=$({ git show "$sha:$PACK/manifest.json" 2>/dev/null || { [ -n "$LEGACY" ] && git show "$sha:$LEGACY/manifest.json" 2>/dev/null; }; } \
+            VERSION=$(for d in $PACK $LEGACY; do git show "$sha:$d/manifest.json" 2>/dev/null && break; done \
               | jq -r '.header.version | map(tostring) | join(".")') || continue
             [ -n "$VERSION" ] || continue
             TAG="v$VERSION"

@@ -1,4 +1,4 @@
-// /zc:perms [player]: one menu for every permission tag the ZephyCube add-ons read.
+// /zc:perms [player]: one menu for every permission tag the add-ons read.
 // Pick an online player (or name one), then switch each permission on or off.
 //
 // Each permission is a plain tag (for example zc:border_bypass). Some of them can also be granted by the
@@ -12,13 +12,13 @@ const { world, system } = mc;
 
 // tag: the plain tag. bit: AdminTools bitmask bit, or undefined when there is none.
 export const PERMS = [
-  { tag: "zc_logs", label: "Log: open the viewer and chest scanner", addon: "Log" },
-  { tag: "zc:endersee", label: "EnderSee: view and edit players' ender chests (staff tags admin/moderator/mod also allow it)", addon: "Log" },
-  { tag: "zc:invsee", label: "InvSee: view and edit players' inventories (staff tags admin/moderator/mod also allow it)", addon: "Log" },
+  { tag: "zc_logs", label: "Logs: open the viewer and chest scanner", addon: "Essentials" },
+  { tag: "zc:endersee", label: "EnderSee: view and edit players' ender chests (staff tags admin/moderator/mod also allow it)", addon: "Essentials" },
+  { tag: "zc:invsee", label: "InvSee: view and edit players' inventories (staff tags admin/moderator/mod also allow it)", addon: "Essentials" },
   { tag: "zc:border_bypass", bit: 8, label: "Border bypass: can cross the world border", addon: "Border" },
-  { tag: "zc:lag_alert", bit: 10, label: "Lag alerts: low TPS and mob cap messages", addon: "AntiLag" },
-  { tag: "zc:combat_bypass", label: "Combat bypass: never combat tagged", addon: "AntiCombat" },
-  { tag: "zc:pvpday_bypass", label: "PvE-day PvP bypass: can hit and be hit on PvE days", addon: "AntiCombat" },
+  { tag: "zc:lag_alert", bit: 10, label: "Lag alerts: low TPS and mob cap messages", addon: "Clearlag" },
+  { tag: "zc:combat_bypass", label: "Combat bypass: never combat tagged", addon: "Combatlog" },
+  { tag: "zc:pvpday_bypass", label: "PvE-day PvP bypass: can hit and be hit on PvE days", addon: "Combatlog" },
 ];
 
 function maskTag(player) {
@@ -78,7 +78,7 @@ export function registerPerms(init) {
   init.customCommandRegistry.registerCommand(
     {
       name: "zc:perms",
-      description: "Permissions menu for every ZephyCube add-on (bypass and alert tags)",
+      description: "Permissions menu for every add-on (bypass and alert tags)",
       permissionLevel: mc.CommandPermissionLevel.GameDirectors,
       cheatsRequired: false,
       optionalParameters: [{ name: "player", type: mc.CustomCommandParamType.PlayerSelector }],

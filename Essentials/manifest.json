@@ -1,13 +1,13 @@
 {
   "format_version": 2,
   "header": {
-    "name": "ZephyCube Log",
-    "description": "ZephyCube activity logger with a chest scanner and TPS monitor. Originally created by iHarvs (@iharvs).",
+    "name": "Essentials",
+    "description": "Essentials: activity logs, chest scanner, TPS monitor, InvSee/EnderSee, anti-dupe, double doors and a join welcome message. Logging originally created by iHarvs (@iharvs).",
     "uuid": "569cb73e-f6bf-590f-a921-a52baa6ed69e",
     "version": [
-      1,
-      10,
-      1
+      2,
+      0,
+      0
     ],
     "min_engine_version": [
       1,
@@ -55,8 +55,8 @@
     {
       "uuid": "24bba037-30f6-545f-8843-9f86594e11e7",
       "version": [
-        1,
-        10,
+        2,
+        0,
         0
       ]
     }

@@ -1,5 +1,5 @@
 // Anti-dupe modules. Merged from "DupeGuard" (1.5.0) and "Anti Dupe Bundle" by GoodmorningDat, rewritten for this pack.
-// Every module is a switch in /zc:logmodules. All are off by default except disable_bundles. What a module blocks is logged in the DUPE category and sent to staff.
+// Every module is a switch in /zc:essentials. All are off by default except disable_bundles. What a module blocks is logged in the DUPE category and sent to staff.
 //
 //   anti_bundle        bundles put in hoppers, droppers, dispensers or crafters are removed (bundle hopper dupe)
 //   disable_bundles    (on by default) bundles cannot be used or carried: a bundle in a player's inventory is taken

@@ -6,11 +6,13 @@ import { registerPerms } from "./perms.js";
 import { startAntiDupe, ANTI_DUPE_MODULES } from "./antidupe.js";
 import "./invsee.js"; // InvSee by r4isen1920, the "invsee" module
 import { startEnderSee } from "./endersee.js";
+import { startEssentials, ESSENTIALS_MODULES } from "./essentials.js";
 
 const { world, system } = mc;
 
-// Modules (/zc:logmodules opens a menu; /zc:logmodules <module> off also works). Event categories first, then extras.
-const modOn = defineModules("zclog", "zc:logmodules", "Log", [
+// Modules (/zc:essentials opens a menu; /zc:essentials <module> off also works; /zc:logmodules is the old name and
+// still works). Event categories first, then extras.
+const modOn = defineModules("zclog", ["zc:essentials", "zc:logmodules"], "Essentials", [
   { key: "player", name: "Player events", label: "player events: join/leave, spawn, deaths, dimension, gamemode, emotes, effects, lag lines" },
   { key: "blocks", name: "Block events", label: "block break, place, interact and explosions" },
   { key: "entities", name: "Entity events", label: "entity interact, hurt, death, projectiles, taming, mob farm notes" },
@@ -24,7 +26,9 @@ const modOn = defineModules("zclog", "zc:logmodules", "Log", [
   { key: "endersee", name: "EnderSee", label: "staff open an online player's ender chest to view and edit it (/zc:endersee); every change is logged as a staff action" },
   { key: "invsee", name: "InvSee", label: "operators view and edit a player's inventory, armor and off hand (/zc:invsee or the Inventory Viewer item)" },
   ...ANTI_DUPE_MODULES,
+  ...ESSENTIALS_MODULES,
 ]);
+startEssentials(modOn);
 // Operator permission only. PlayerPermissionLevel is Visitor 0, Member 1, Operator 2, Custom 3: "Custom" players are
 // not operators, so the level must equal Operator (a ">= 2" check let every Custom player in).
 function isOperator(p) {
@@ -45,13 +49,13 @@ function isInvseeStaff(p, tag = "zc:invsee") {
   } catch { return false; }
 }
 globalThis.__zcInvseeGate = (p) => {
-  if (!modOn("invsee")) return "InvSee is turned off. Turn it on with /zc:logmodules invsee on";
+  if (!modOn("invsee")) return "InvSee is turned off. Turn it on with /zc:essentials invsee on";
   if (p?.typeId === "minecraft:player" && !isInvseeStaff(p)) return "Only staff can use InvSee.";
   return undefined;
 };
 // EnderSee (endersee.js): same staff rule, its own switch and tag; every change is a STAFF line in the log
 startEnderSee(
-  p => (!modOn("endersee") ? "EnderSee is turned off. Turn it on with /zc:logmodules endersee on"
+  p => (!modOn("endersee") ? "EnderSee is turned off. Turn it on with /zc:essentials endersee on"
     : p?.typeId === "minecraft:player" && !isInvseeStaff(p, "zc:endersee") ? "Only staff can use EnderSee." : undefined),
   (staff, action, target, detail) => emit("staff_audit", { player: staff, action: `${action} ${target}`, detail })
 );
@@ -65,7 +69,7 @@ world.afterEvents.itemStartUse.subscribe(e => {
 });
 
 /*
- * ZephyCube Log (formerly ZephyCubeLogs)
+ * Essentials (formerly ZephyCube Log / ZephyCubeLogs)
  * Author: @iharvs
  *
  * NO Beta APIs are used.
@@ -218,7 +222,7 @@ const itemList = items =>
   (items ?? []).map(i => `${i.amount ?? 1}x ${cItem(i.item)}`).join(", ") || "nothing";
 
 const FORMAT = {
-  server_logger_started: () => `=== ZephyCubeLogs started ===`,
+  server_logger_started: () => `=== Essentials started ===`,
   player_join: r => `${cPlayer(r.player)} joined the server`,
   player_leave: r => `${cPlayer(r.player)} left the server`,
   player_spawn: r => `${cPlayer(r.player)} spawned ${at(r.location, r.dimension)}`,
@@ -324,7 +328,7 @@ function conAllow(type, data, line, catName) {
 }
 function conSummary(key, w) {
   const [type, who] = key.split("|");
-  const line = `[ZephyCubeLogs] ${timeStamp()} [${w.catName}] +${w.dropped} more ${type}${who ? " by " + who : ""} in ${CONFIG.consoleWindowSec}s not written here (in-game viewer has all). Last: ${w.last.replace(/^\[ZephyCubeLogs\] \S+ \S+ \[\w+\] /, "")}`;
+  const line = `[Essentials] ${timeStamp()} [${w.catName}] +${w.dropped} more ${type}${who ? " by " + who : ""} in ${CONFIG.consoleWindowSec}s not written here (in-game viewer has all). Last: ${w.last.replace(/^\[Essentials\] \S+ \S+ \[\w+\] /, "")}`;
   if (CONFIG.consoleOutput === "warn") console.warn(line); else console.log(line);
 }
 system.runInterval(() => {
@@ -408,7 +412,7 @@ function emit(type, data = {}) {
   if (CONFIG.consoleOutput !== "none" && modOn("console") && !CONFIG.consoleSkip.includes(type)) {
     const plain = text.replace(/§./g, ""); // no color codes in the file
     const catName = CAT_NAME[CATEGORY[type] ?? "P"];
-    const line = `[ZephyCubeLogs] ${stamp} [${catName}] ${plain}`;
+    const line = `[Essentials] ${stamp} [${catName}] ${plain}`;
     if ((type === "block_break" || type === "block_place") && CONFIG_IGNORE.has(short(data.block))) { /* common block, not written to the file */ }
     else if (conAllow(type, data, line, catName)) {
       if (CONFIG.consoleOutput === "warn") console.warn(line);
@@ -531,16 +535,16 @@ async function showForm(form, player) {
 async function openLogMenu(player) {
   try {
     if (!canViewLogs(player)) {
-      player.sendMessage("§cOnly operators can read ZephyCube Log.");
+      player.sendMessage("§cOnly operators can read the logs.");
       return;
     }
     flushToDatabase();
     for (;;) {
       const index = loadIndex();
       const days = Object.keys(index).sort().reverse();
-      if (days.length === 0) { player.sendMessage("§eZephyCube Log: nothing saved yet."); return; }
+      if (days.length === 0) { player.sendMessage("§eLogs: nothing saved yet."); return; }
 
-      const menu = new ActionFormData().title("ZephyCube Log").body("Pick a day:");
+      const menu = new ActionFormData().title("Essentials Logs").body("Pick a day:");
       for (const day of days) menu.button(`${day}\n${index[day].lines} lines`);
       const pick = await showForm(menu, player);
       if (pick.canceled) return;
@@ -593,7 +597,7 @@ function loadPages(day, cat, search) {
 
 async function openDay(player, day) {
   for (;;) {
-    const menu = new ActionFormData().title("ZephyCube Log").body(`§l§6${day}§r§f\nWhat do you want to see?`);
+    const menu = new ActionFormData().title("Essentials Logs").body(`§l§6${day}§r§f\nWhat do you want to see?`);
     for (const f of FILTERS) menu.button(f.label);
     menu.button("Back to days");
     const pick = await showForm(menu, player);
@@ -603,7 +607,7 @@ async function openDay(player, day) {
     const filter = FILTERS[pick.selection];
     let cat = filter.cat, search = null, label = filter.label.split("\n")[0];
     if (cat === "search") {
-      const ask = new ModalFormData().title("ZephyCube Log").textField("Show only logs containing:", "player name, block, item ...");
+      const ask = new ModalFormData().title("Essentials Logs").textField("Show only logs containing:", "player name, block, item ...");
       const res = await showForm(ask, player);
       if (res.canceled) continue;
       search = String(res.formValues?.[0] ?? "").trim();
@@ -627,7 +631,7 @@ async function viewPages(player, day, cat, search, label) {
 
     const header = `§l§6${day}§r§f - ${label} - page ${pages.length ? page + 1 : 0} of ${pages.length}`;
     const form = new ActionFormData()
-      .title("ZephyCube Log")
+      .title("Essentials Logs")
       .body(`${header}\n\n${pages[page] ?? "§7Nothing here yet."}`);
     const buttons = [];
     if (page > 0) { form.button("Older"); buttons.push("older"); }
@@ -693,7 +697,7 @@ try {
       init.customCommandRegistry.registerCommand(
         {
           name: "zc:logs",
-          description: "Open the ZephyCube Log viewer",
+          description: "Open the Essentials log viewer",
           permissionLevel: mc.CommandPermissionLevel?.Any ?? 0,
           cheatsRequired: false
         },
@@ -1420,7 +1424,7 @@ if (CONFIG.logMovement) {
 }
 
 emit("server_logger_started", {
-  title: "ZephyCube Log",
+  title: "Essentials",
   author: "@iharvs",
   betaApisRequired: false
 });
