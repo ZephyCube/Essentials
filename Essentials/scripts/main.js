@@ -7,6 +7,7 @@ import { startAntiDupe, ANTI_DUPE_MODULES } from "./antidupe.js";
 import "./invsee.js"; // InvSee by r4isen1920, the "invsee" module
 import { startEnderSee } from "./endersee.js";
 import { startEssentials, ESSENTIALS_MODULES } from "./essentials.js";
+import { startSit, SIT_MODULES } from "./sit.js";
 
 const { world, system } = mc;
 
@@ -27,8 +28,10 @@ const modOn = defineModules("zclog", ["zc:essentials", "zc:logmodules"], "Essent
   { key: "invsee", name: "InvSee", label: "operators view and edit a player's inventory, armor and off hand (/zc:invsee or the Inventory Viewer item)" },
   ...ANTI_DUPE_MODULES,
   ...ESSENTIALS_MODULES,
+  ...SIT_MODULES,
 ]);
 startEssentials(modOn);
+startSit(modOn);
 // Operator permission only. PlayerPermissionLevel is Visitor 0, Member 1, Operator 2, Custom 3: "Custom" players are
 // not operators, so the level must equal Operator (a ">= 2" check let every Custom player in).
 function isOperator(p) {
