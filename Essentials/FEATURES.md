@@ -1,6 +1,6 @@
-# Essentials 2.2.0
+# Essentials 2.3.0
 
-General server add-on: an activity logger with an in-game viewer, a chest scanner, a TPS monitor, InvSee and EnderSee, anti-dupe, double doors, a join welcome message and sitting on stairs, slabs and carpets. Formerly **ZephyCube Log**; logging originally created by iHarvs (@iharvs). Logs are stored in the world, one set per day. Needs Minecraft 1.26.30 or newer (since 1.9.0, for InvSee) and the Essentials resource pack.
+General server add-on: an activity logger with an in-game viewer, a chest scanner, a TPS monitor, InvSee and EnderSee, anti-dupe, double doors, a join welcome message, sitting on stairs, slabs and carpets, and an anticheat. Formerly **ZephyCube Log**; logging originally created by iHarvs (@iharvs). Logs are stored in the world, one set per day. Needs Minecraft 1.26.30 or newer (since 1.9.0, for InvSee) and the Essentials resource pack.
 
 ## Features (modules)
 `/zc:essentials` opens a menu with a switch per module (from the console it lists them); `/zc:essentials <module> on|off` also works (the old name `/zc:logmodules` still works too). Saved in the world. Turning a module off stops new lines of that kind; saved lines stay readable.
@@ -38,10 +38,22 @@ Merged from DupeGuard 1.5.0 and Anti Dupe Bundle by GoodmorningDat, rewritten fo
 
 Other built-in behaviour: on join, every player's name and id are saved as the player's dynamic property `player`, so the BedrockToolChest world editor can identify player entities (merged from "BedrockToolChest - Player Name Tagger" by Rob 'myGen'; always on); farm animals killed in bulk are detected as a mob farm and logging stops there; common mob kills and common blocks are kept out of the console file; a LAG line is logged when TPS drops under 15; every player's inventory is snapshotted so a death can list what they carried.
 
+## Anticheat (modules)
+Written for Essentials (the idea came from the add-on "Bedrock Protect" by NexiumLabs; that add-on is All Rights Reserved, so none of its code is used). Each failed check adds violation points (VL) to the player, which go down by 1 every 10 seconds. A flag is logged in the ANTICHEAT category of the viewer (the "Anticheat" filter) and sent to operators, `zc_logs` and `zc:ac_alerts` players (at most once every 3 seconds per player and check). Kicking is off until you set a level in `/zc:anticheat`. Creative and spectator players, players with the tag `zc:ac_bypass` and operators (can be switched off) are never checked.
+
+| Module | Default | What it does |
+| --- | --- | --- |
+| Anticheat: movement (`ac_movement`) | off | Speed (faster than the ground speed limit, default 12 blocks/s, for 3 samples in a row; more allowed with Speed, on ice and in water) and fly (more than 2 seconds in the air without falling, or rising too fast). A flagged player is put back where they last stood on the ground (can be switched off). Not checked for a while after joining, respawning, a teleport, taking damage, a wind charge burst, ender pearls, chorus fruit, tridents and fireworks, or while gliding, flying (mayfly), riding or sleeping |
+| Anticheat: combat (`ac_combat`) | on | More hits per second than the limit (default 16), more than 3 different targets in half a second (kill aura); against players also reach (default 5 blocks from the eyes to the body) and hitting a player behind you |
+| Anticheat: blocks (`ac_blocks`) | on | Breaking more blocks per second than the limit (default 25, the extra breaks are cancelled), breaking a block more than 8 blocks away (cancelled), placing more blocks per second than the limit (default 20) |
+| Anticheat: items (`ac_items`) | on | Every 2 seconds: stacks above their maximum size are cut down, enchantments above their maximum level are set to the maximum, and creative-only items (bedrock, barrier, command blocks, structure blocks, spawners, light blocks, ...) are taken from survival players (can be switched off) |
+
+`/zc:anticheat` opens the settings: staff alerts, putting flagged players back, operators not checked, taking creative-only items, kick level (0 = never), and the limits for hits per second, reach, blocks broken and placed per second and ground speed. Saved in the world. From the console it shows the settings and everyone's violation points. Combat logging is not part of this: that is the Combatlog add-on.
+
 ## Commands
 | Command | Who | Use |
 | --- | --- | --- |
-| `/zc:logs` | operators, or players with the `zc_logs` tag | Open the viewer (pick a day, filter Player/Blocks/Entity/Items/Redstone/Dupe/Staff, search) |
+| `/zc:logs` | operators, or players with the `zc_logs` tag | Open the viewer (pick a day, filter Player/Blocks/Entity/Items/Redstone/Dupe/Anticheat/Staff, search) |
 | `/zc:tps` | operators | Show server TPS |
 | `/zc:essentials [module] [on\|off]` | operators | Open the modules menu, or turn one module on or off (old name `/zc:logmodules` also works) |
 | `/zc:welcome` | operators | Open the welcome message editor (from the console: show the message) |
@@ -51,6 +63,7 @@ Other built-in behaviour: on join, every player's name and id are saved as the p
 | `/zc:welcome list` | operators | Show the welcome message with row numbers |
 | `/zc:endersee [player]` | staff (operators, tags `admin` / `moderator` / `mod` / `zc:endersee`) | Open a player's ender chest to view and edit it (EnderSee); without a player, a menu to pick one |
 | `/zc:invsee [player]` | staff (operators, tags `admin` / `moderator` / `mod` / `zc:invsee`) | Open a player's inventory to view and edit it (InvSee); without a player, a menu to pick one |
+| `/zc:anticheat` | operators | Anticheat settings (from the console: settings and violation points) |
 | `/zc:perms [player]` | operators | Permissions menu for all the add-ons: pick a player, then switch each permission tag on or off (from the console it lists who has what) |
 
 ## Items
@@ -64,6 +77,8 @@ Other built-in behaviour: on join, every player's name and id are saved as the p
 | Tag | Effect |
 | --- | --- |
 | `zc_logs` | Non-operators with this tag can open the viewer and the scanner |
+| `zc:ac_bypass` | Never checked by the anticheat |
+| `zc:ac_alerts` | Gets anticheat alerts in chat |
 
 ## Permissions menu (`/zc:perms`)
 Every permission tag that one of the add-ons reads, in one place. Turning one on adds the tag; turning it off removes the tag and also clears its bit in the AdminTools bitmask tag `zc:p.<hex>` where it has one.
@@ -73,6 +88,8 @@ Every permission tag that one of the add-ons reads, in one place. Turning one on
 | Open the logs viewer and chest scanner | `zc_logs` | none | Essentials |
 | Use EnderSee (also allowed by the tags `admin`, `moderator`, `mod` and by operator permission) | `zc:endersee` | none | Essentials |
 | Use InvSee (also allowed by the tags `admin`, `moderator`, `mod` and by operator permission) | `zc:invsee` | none | Essentials |
+| Never checked by the anticheat | `zc:ac_bypass` | none | Essentials |
+| Anticheat alerts in chat | `zc:ac_alerts` | none | Essentials |
 | Cross the world border | `zc:border_bypass` | 8 | Border |
 | Low-TPS and mob cap alerts | `zc:lag_alert` | 10 | Clearlag |
 | Never combat tagged | `zc:combat_bypass` | none | Combatlog |

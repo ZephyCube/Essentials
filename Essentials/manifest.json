@@ -2,11 +2,11 @@
   "format_version": 2,
   "header": {
     "name": "Essentials",
-    "description": "Essentials: activity logs, chest scanner, TPS monitor, InvSee/EnderSee, anti-dupe, double doors, a join welcome message and sitting. Logging originally created by iHarvs (@iharvs).",
+    "description": "Essentials: activity logs, chest scanner, TPS monitor, InvSee/EnderSee, anti-dupe, double doors, a join welcome message, sitting and an anticheat. Logging originally created by iHarvs (@iharvs).",
     "uuid": "569cb73e-f6bf-590f-a921-a52baa6ed69e",
     "version": [
       2,
-      2,
+      3,
       0
     ],
     "min_engine_version": [
