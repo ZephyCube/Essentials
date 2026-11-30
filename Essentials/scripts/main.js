@@ -8,6 +8,7 @@ import "./invsee.js"; // InvSee by r4isen1920, the "invsee" module
 import { startEnderSee } from "./endersee.js";
 import { startEssentials, ESSENTIALS_MODULES } from "./essentials.js";
 import { startSit, SIT_MODULES } from "./sit.js";
+import { startAnticheat, ANTICHEAT_MODULES } from "./anticheat.js";
 
 const { world, system } = mc;
 
@@ -29,6 +30,7 @@ const modOn = defineModules("zclog", ["zc:essentials", "zc:logmodules"], "Essent
   ...ANTI_DUPE_MODULES,
   ...ESSENTIALS_MODULES,
   ...SIT_MODULES,
+  ...ANTICHEAT_MODULES,
 ]);
 startEssentials(modOn);
 startSit(modOn);
@@ -275,6 +277,7 @@ const FORMAT = {
   tripwire: r => `${cPlayer(r.player)} tripped a ${cBlock("tripwire")} ${at(r.location, r.dimension)}`,
   target_hit: r => `${cPlayer(r.player)} hit a ${cBlock("target")} block ${at(r.location, r.dimension)}`,
   staff_audit: r => `§l§6STAFF§r§f ${cPlayer(r.player)} ${r.action}${r.target ? ` -> ${r.target}` : ""}${r.detail ? `: ${r.detail}` : ""}`,
+  anticheat_flag: r => `§l§cANTICHEAT§r§f ${r.text}${r.dimension && r.dimension !== "minecraft:overworld" ? ` in ${COLOR.dimension}${short(r.dimension)}${T}` : ""}`,
   dupe_blocked: r => `§l§cANTI-DUPE§r§f ${r.text}${r.dimension && r.dimension !== "minecraft:overworld" ? ` in ${COLOR.dimension}${short(r.dimension)}${T}` : ""}`,
   death_inventory: r =>
     `§l§6INVENTORY AT DEATH§r§f ${cPlayer(r.player)} (${r.total ?? 0} items) ${at(r.location, r.dimension)}: ` +
@@ -295,11 +298,11 @@ const CATEGORY = {
   item_use: "I", craft: "I", item_drop: "I", item_pickup: "I", inventory_change: "I",
   container_open: "I", entity_container_open: "I", container_take: "I", container_put: "I",
   cursor_grab: "I", cursor_release: "I",
-  staff_audit: "S", dupe_blocked: "D", server_lag: "P", chat: "P", mob_farm: "E", mob_farm_end: "E",
+  staff_audit: "S", dupe_blocked: "D", anticheat_flag: "A", server_lag: "P", chat: "P", mob_farm: "E", mob_farm_end: "E",
   lever: "R", button_push: "R", piston: "R", pressure_plate: "R", tripwire: "R", target_hit: "R",
 };
 
-const CAT_NAME = { P: "PLAYER", B: "BLOCK", E: "ENTITY", I: "ITEM", R: "REDSTONE", D: "DUPE", S: "STAFF" };
+const CAT_NAME = { P: "PLAYER", B: "BLOCK", E: "ENTITY", I: "ITEM", R: "REDSTONE", D: "DUPE", A: "ANTICHEAT", S: "STAFF" };
 
 const pad = n => String(n).padStart(2, "0");
 function timeStamp() {
@@ -570,6 +573,7 @@ const FILTERS = [
   { label: "Items\n§8chests, drops, crafting", cat: "I" },
   { label: "Redstone\n§8pistons, levers, buttons", cat: "R" },
   { label: "§cAnti-dupe\n§8dupes that were blocked", cat: "D" },
+  { label: "§cAnticheat\n§8failed checks and kicks", cat: "A" },
   { label: "§6Staff\n§8staff actions, EnderSee changes", cat: "S" },
   { label: "Search\n§8player name, block, anything", cat: "search" },
 ];
@@ -1392,6 +1396,10 @@ startAntiDupe(modOn, (text, data = {}) => {
     try { if (canViewLogs(p)) p.sendMessage(`§cAnti-dupe: ${text.replace(/§./g, "")}`); } catch {}
   }
 });
+
+// ---- Anticheat (see anticheat.js) -------------------------------------------
+// Each flag is logged (ANTICHEAT); anticheat.js sends the staff alerts itself.
+startAnticheat(modOn, (text, data = {}) => emit("anticheat_flag", { text, ...data }), canViewLogs);
 
 // Movement sampling: deliberately throttled to avoid flooding the server log/Discord.
 if (CONFIG.logMovement) {

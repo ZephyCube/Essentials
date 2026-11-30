@@ -15,6 +15,8 @@ export const PERMS = [
   { tag: "zc_logs", label: "Logs: open the viewer and chest scanner", addon: "Essentials" },
   { tag: "zc:endersee", label: "EnderSee: view and edit players' ender chests (staff tags admin/moderator/mod also allow it)", addon: "Essentials" },
   { tag: "zc:invsee", label: "InvSee: view and edit players' inventories (staff tags admin/moderator/mod also allow it)", addon: "Essentials" },
+  { tag: "zc:ac_bypass", label: "Anticheat bypass: never checked by the anticheat", addon: "Essentials" },
+  { tag: "zc:ac_alerts", label: "Anticheat alerts: gets a chat message when a player fails a check", addon: "Essentials" },
   { tag: "zc:border_bypass", bit: 8, label: "Border bypass: can cross the world border", addon: "Border" },
   { tag: "zc:lag_alert", bit: 10, label: "Lag alerts: low TPS and mob cap messages", addon: "Clearlag" },
   { tag: "zc:combat_bypass", label: "Combat bypass: never combat tagged", addon: "Combatlog" },
