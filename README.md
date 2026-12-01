@@ -1,6 +1,6 @@
 <p align="center"><img src="logo.png" alt="Essentials" width="160"></p>
 
-# Essentials v2.3.0
+# Essentials v2.4.0
 
 General server add-on: an activity logger with an in-game viewer, a chest scanner, a TPS monitor, InvSee and EnderSee, anti-dupe, double doors, a join welcome message, sitting on stairs, slabs and carpets, and an anticheat. Formerly **ZephyCube Log**; logging originally created by iHarvs (@iharvs). Logs are stored in the world, one set per day. Needs Minecraft 1.26.30 or newer (since 1.9.0, for InvSee) and the Essentials resource pack.
 
@@ -12,10 +12,10 @@ General server add-on: an activity logger with an in-game viewer, a chest scanne
 > [!IMPORTANT]
 > Updating from ZephyCube Log: the pack keeps the same UUIDs, so your world's pack lists and saved logs stay as they are. Delete the old `ZephyCubeLog` and `ZephyCubeLog-RP` folders before adding `Essentials` and `Essentials-RP`, because two folders with the same UUID conflict.
 
-Download `Essentials-v2.3.0-BP.mcaddon` (behavior pack) and `Essentials-v2.3.0-RP.mcaddon` (resource pack) from the Releases page and open both. Or install by hand: copy the `Essentials` folder into your world's `behavior_packs` folder and `Essentials-RP` into `resource_packs`, then add each pack's `uuid` and `version` (from its `manifest.json`) to the world's `world_behavior_packs.json` / `world_resource_packs.json`. Needs `@minecraft/server` 2.9.0 and `@minecraft/server-ui` 2.1.0.
+Download `Essentials-v2.4.0-BP.mcaddon` (behavior pack) and `Essentials-v2.4.0-RP.mcaddon` (resource pack) from the Releases page and open both. Or install by hand: copy the `Essentials` folder into your world's `behavior_packs` folder and `Essentials-RP` into `resource_packs`, then add each pack's `uuid` and `version` (from its `manifest.json`) to the world's `world_behavior_packs.json` / `world_resource_packs.json`. Needs `@minecraft/server` 2.9.0 and `@minecraft/server-ui` 2.1.0.
 
 ## Features (modules)
-`/zc:essentials` opens a menu with a switch per module (from the console it lists them); `/zc:essentials <module> on|off` also works (the old name `/zc:logmodules` still works too). Saved in the world. Turning a module off stops new lines of that kind; saved lines stay readable.
+`/zc:essentials` opens a menu of categories (Logging, Staff tools, Quality of life, Anti-dupe, Anticheat); pick one to get a switch per module in it (from the console it lists them); `/zc:essentials <module> on|off` also works (the old name `/zc:logmodules` still works too). Saved in the world. Turning a module off stops new lines of that kind; saved lines stay readable.
 
 | Module | What it logs / does |
 | --- | --- |
@@ -67,7 +67,7 @@ Written for Essentials (the idea came from the add-on "Bedrock Protect" by Nexiu
 | --- | --- | --- |
 | `/zc:logs` | operators, or players with the `zc_logs` tag | Open the viewer (pick a day, filter Player/Blocks/Entity/Items/Redstone/Dupe/Anticheat/Staff, search) |
 | `/zc:tps` | operators | Show server TPS |
-| `/zc:essentials [module] [on\|off]` | operators | Open the modules menu, or turn one module on or off (old name `/zc:logmodules` also works) |
+| `/zc:essentials [module] [on\|off]` | operators | Open the modules menu (categories, then switches), or turn one module on or off (old name `/zc:logmodules` also works) |
 | `/zc:welcome` | operators | Open the welcome message editor (from the console: show the message) |
 | `/zc:welcome name "<server name>"` | operators | Change the server name in the welcome message |
 | `/zc:welcome add "<text>"` | operators | Add a row at the end of the welcome message |
@@ -76,7 +76,8 @@ Written for Essentials (the idea came from the add-on "Bedrock Protect" by Nexiu
 | `/zc:endersee [player]` | staff (operators, tags `admin` / `moderator` / `mod` / `zc:endersee`) | Open a player's ender chest to view and edit it (EnderSee); without a player, a menu to pick one |
 | `/zc:invsee [player]` | staff (operators, tags `admin` / `moderator` / `mod` / `zc:invsee`) | Open a player's inventory to view and edit it (InvSee); without a player, a menu to pick one |
 | `/zc:anticheat` | operators | Anticheat settings (from the console: settings and violation points) |
-| `/zc:perms [player]` | operators | Permissions menu for all the add-ons: pick a player, then switch each permission tag on or off (from the console it lists who has what) |
+| `/zc:perms [player]` | operators | Permissions menu for all the installed add-ons: pick a player, then switch each permission tag on or off (from the console it lists who has what) |
+| `/zc:modules` | operators | Modules menu of every installed add-on: pick an add-on, then a category (from the console it lists the add-ons and their commands) |
 
 ## Items
 | Item | Use |
@@ -93,7 +94,9 @@ Written for Essentials (the idea came from the add-on "Bedrock Protect" by Nexiu
 | `zc:ac_alerts` | Gets anticheat alerts in chat |
 
 ## Permissions menu (`/zc:perms`)
-Every permission tag that one of the add-ons reads, in one place. Turning one on adds the tag; turning it off removes the tag and also clears its bit in the AdminTools bitmask tag `zc:p.<hex>` where it has one.
+Every permission tag that one of the installed add-ons reads, in one place, grouped by add-on. Essentials does not keep a list of the other add-ons' permissions: each add-on announces its own when the world loads (see "Add-on registry" below), so a new or removed add-on shows up or disappears by itself. Turning one on adds the tag; turning it off removes the tag and also clears its bit in the AdminTools bitmask tag `zc:p.<hex>` where it has one.
+
+What the add-ons announce today:
 
 | Permission | Tag | AdminTools bit | Add-on |
 | --- | --- | --- | --- |
@@ -106,6 +109,20 @@ Every permission tag that one of the add-ons reads, in one place. Turning one on
 | Low-TPS and mob cap alerts | `zc:lag_alert` | 10 | Clearlag |
 | Never combat tagged | `zc:combat_bypass` | none | Combatlog |
 | Can hit and be hit on PvE days | `zc:pvpday_bypass` | none | Combatlog |
+
+## All modules menu (`/zc:modules`)
+Lists every installed add-on that has a modules menu (Essentials, Border, Clearlag, Harvest, Combatlog); pick one to open its menu. Each add-on's own command (`/zc:essentials`, `/zc:bordermodules`, `/zc:lagmodules`, `/zc:harvest`, `/zc:combatmodules`) still opens it directly.
+
+## Add-on registry (for add-on makers)
+Each pack runs on its own and cannot read another pack's world properties, so the add-ons talk through script events in the `zc` namespace (shared file `scripts/registry.js`):
+
+| Event | Message | Meaning |
+| --- | --- | --- |
+| `zc:registry_hello` | `{"addon":"Border","perms":[{"tag":"zc:border_bypass","label":"Border bypass: can cross the world border","bit":8}],"modules":"zc:bordermodules"}` | An add-on says which permission tags it reads (`bit` is optional) and which command opens its modules menu (optional). Sent when the world loads and on every request. |
+| `zc:registry_request` | empty | Asks every add-on to send its hello again. Essentials sends it when the world loads, so the load order does not matter. |
+| `zc:modules_open` | `{"addon":"Border","player":"<player id>"}` | Asks that add-on to open its modules menu for that player (operators only). |
+
+Another add-on can show up in `/zc:perms` and `/zc:modules` by sending the hello (at most 32 permissions, 2048 characters) and answering the request.
 
 ## Storage
 World properties `zclogs:index`, `zclogs:<day>:<n>` (log pages), `zclog:modules`, `zclog:server_name` (welcome message server name), `zclog:welcome_rows` (extra welcome rows). The keys keep their old names so existing logs and settings carry over.

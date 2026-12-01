@@ -1,27 +1,47 @@
 // /zc:perms [player]: one menu for every permission tag the add-ons read.
 // Pick an online player (or name one), then switch each permission on or off.
 //
+// Essentials does not keep a list of the other add-ons' permissions: every pack announces its own through the shared
+// registry (registry.js, script event zc:registry_hello) when the world loads, and the menu is built from what was
+// announced. An add-on that is not installed announces nothing, so its permissions are not shown.
+//
 // Each permission is a plain tag (for example zc:border_bypass). Some of them can also be granted by the
-// AdminTools bitmask tag zc:p.<hex>; the bit numbers below match AdminTools, so a permission given there shows as on
+// AdminTools bitmask tag zc:p.<hex>; a pack announces that bit number, so a permission given there shows as on
 // here too. Turning one off here removes the plain tag and clears its bit in zc:p.<hex>.
+//
+// /zc:modules: one menu that lists every installed add-on that has a modules menu; picking one opens that menu.
 import * as mc from "@minecraft/server";
 import { ActionFormData, ModalFormData } from "@minecraft/server-ui";
 import { showForm } from "./modules.js";
+import { addons, announcePerms, requestHello, openModules } from "./registry.js";
 
 const { world, system } = mc;
 
-// tag: the plain tag. bit: AdminTools bitmask bit, or undefined when there is none.
-export const PERMS = [
-  { tag: "zc_logs", label: "Logs: open the viewer and chest scanner", addon: "Essentials" },
-  { tag: "zc:endersee", label: "EnderSee: view and edit players' ender chests (staff tags admin/moderator/mod also allow it)", addon: "Essentials" },
-  { tag: "zc:invsee", label: "InvSee: view and edit players' inventories (staff tags admin/moderator/mod also allow it)", addon: "Essentials" },
-  { tag: "zc:ac_bypass", label: "Anticheat bypass: never checked by the anticheat", addon: "Essentials" },
-  { tag: "zc:ac_alerts", label: "Anticheat alerts: gets a chat message when a player fails a check", addon: "Essentials" },
-  { tag: "zc:border_bypass", bit: 8, label: "Border bypass: can cross the world border", addon: "Border" },
-  { tag: "zc:lag_alert", bit: 10, label: "Lag alerts: low TPS and mob cap messages", addon: "Clearlag" },
-  { tag: "zc:combat_bypass", label: "Combat bypass: never combat tagged", addon: "Combatlog" },
-  { tag: "zc:pvpday_bypass", label: "PvE-day PvP bypass: can hit and be hit on PvE days", addon: "Combatlog" },
-];
+// Essentials' own permissions, announced like every other pack's
+announcePerms("Essentials", [
+  { tag: "zc_logs", label: "Logs: open the viewer and chest scanner" },
+  { tag: "zc:endersee", label: "EnderSee: view and edit players' ender chests (staff tags admin/moderator/mod also allow it)" },
+  { tag: "zc:invsee", label: "InvSee: view and edit players' inventories (staff tags admin/moderator/mod also allow it)" },
+  { tag: "zc:ac_bypass", label: "Anticheat bypass: never checked by the anticheat" },
+  { tag: "zc:ac_alerts", label: "Anticheat alerts: gets a chat message when a player fails a check" },
+]);
+// ask the packs that loaded before this one to announce again
+requestHello();
+
+// Every announced add-on, Essentials first, then by name.
+function addonList() {
+  return [...addons.values()].sort((a, b) => (a.addon === "Essentials" ? -1 : b.addon === "Essentials" ? 1 : a.addon.localeCompare(b.addon)));
+}
+// Every announced permission, grouped by add-on; a tag announced by two packs is shown once.
+export function allPerms() {
+  const seen = new Set(), out = [];
+  for (const a of addonList()) for (const p of a.perms) {
+    if (seen.has(p.tag)) continue;
+    seen.add(p.tag);
+    out.push(p);
+  }
+  return out;
+}
 
 function maskTag(player) {
   try { return player.getTags().find((t) => t.startsWith("zc:p.")); } catch { return undefined; }
@@ -48,15 +68,20 @@ function setPerm(player, perm, on) {
 }
 
 async function editPlayer(staff, target) {
+  const perms = allPerms();
   const form = new ModalFormData().title(`Permissions: ${target.name}`);
-  for (const p of PERMS) form.toggle(p.label, { defaultValue: hasPerm(target, p), tooltip: `${p.addon} add-on, tag ${p.tag}${p.bit !== undefined ? `, AdminTools bit ${p.bit}` : ""}` });
+  let last;
+  for (const p of perms) {
+    if (p.addon !== last) { form.header(p.addon); last = p.addon; }
+    form.toggle(p.label, { defaultValue: hasPerm(target, p), tooltip: `${p.addon} add-on, tag ${p.tag}${p.bit !== undefined ? `, AdminTools bit ${p.bit}` : ""}` });
+  }
   form.submitButton("Save");
   const r = await showForm(staff, form);
   if (!r || r.canceled || !r.formValues) return;
   const vals = r.formValues.filter((v) => typeof v === "boolean");
-  if (vals.length !== PERMS.length || !target.isValid) return;
+  if (vals.length !== perms.length || !target.isValid) return;
   const changed = [];
-  PERMS.forEach((p, i) => {
+  perms.forEach((p, i) => {
     if (vals[i] === hasPerm(target, p)) return;
     try { setPerm(target, p, vals[i]); changed.push(`${p.tag} ${vals[i] ? "§aon" : "§coff"}§r`); } catch { }
   });
@@ -64,16 +89,27 @@ async function editPlayer(staff, target) {
 }
 
 async function pickPlayer(staff) {
+  const perms = allPerms();
   const players = world.getAllPlayers().sort((a, b) => a.name.localeCompare(b.name));
-  const form = new ActionFormData().title("Permissions").body("Pick a player.");
+  const form = new ActionFormData().title("Permissions").body(`Pick a player. Add-ons: ${addonList().filter((a) => a.perms.length).map((a) => a.addon).join(", ")}.`);
   for (const p of players) {
-    const n = PERMS.filter((x) => hasPerm(p, x)).length;
+    const n = perms.filter((x) => hasPerm(p, x)).length;
     form.button(`${p.name}\n§8${n} permission${n === 1 ? "" : "s"}`);
   }
   const r = await showForm(staff, form);
   if (!r || r.canceled || r.selection === undefined) return;
   const target = players[r.selection];
   if (target?.isValid) await editPlayer(staff, target);
+}
+
+async function modulesHub(player) {
+  const list = addonList().filter((a) => a.modules);
+  if (!list.length) { try { player.sendMessage("No add-on has a modules menu."); } catch { } return; }
+  const form = new ActionFormData().title("Modules").body("Pick an add-on.");
+  for (const a of list) form.button(`${a.addon}\n§8/${a.modules}`);
+  const r = await showForm(player, form);
+  if (!r || r.canceled || r.selection === undefined || !list[r.selection]) return;
+  openModules(list[r.selection].addon, player);
 }
 
 export function registerPerms(init) {
@@ -89,14 +125,32 @@ export function registerPerms(init) {
       const staff = origin.sourceEntity;
       const list = Array.isArray(targets) ? targets : [];
       if (staff?.typeId !== "minecraft:player") {
+        const perms = allPerms();
         const ps = list.length ? list : world.getAllPlayers();
-        const text = ps.map((p) => `${p.name}: ${PERMS.filter((x) => hasPerm(p, x)).map((x) => x.tag).join(", ") || "none"}`).join("\n");
+        const text = ps.map((p) => `${p.name}: ${perms.filter((x) => hasPerm(p, x)).map((x) => x.tag).join(", ") || "none"}`).join("\n");
         return { status: mc.CustomCommandStatus.Success, message: text || "No players online." };
       }
       system.run(() => {
         (list.length === 1 ? editPlayer(staff, list[0]) : pickPlayer(staff)).catch(() => { });
       });
       return { status: mc.CustomCommandStatus.Success, message: "Close the chat to open the permissions menu." };
+    }
+  );
+  init.customCommandRegistry.registerCommand(
+    {
+      name: "zc:modules",
+      description: "Modules menu of every add-on: pick an add-on, then a category",
+      permissionLevel: mc.CommandPermissionLevel.GameDirectors,
+      cheatsRequired: false,
+    },
+    (origin) => {
+      const src = origin.sourceEntity;
+      if (src?.typeId !== "minecraft:player") {
+        const text = addonList().filter((a) => a.modules).map((a) => `${a.addon}: /${a.modules}`).join("\n");
+        return { status: mc.CustomCommandStatus.Success, message: text || "No add-on has a modules menu." };
+      }
+      system.run(() => { modulesHub(src).catch(() => { }); });
+      return { status: mc.CustomCommandStatus.Success, message: "Close the chat to open the modules menu." };
     }
   );
 }
