@@ -12,25 +12,25 @@ import { startAnticheat, ANTICHEAT_MODULES } from "./anticheat.js";
 
 const { world, system } = mc;
 
-// Modules (/zc:essentials opens a menu; /zc:essentials <module> off also works; /zc:logmodules is the old name and
-// still works). Event categories first, then extras.
+// Modules (/zc:essentials opens a menu: page 1 lists the categories, page 2 the switches of one category;
+// /zc:essentials <module> off also works; /zc:logmodules is the old name and still works).
 const modOn = defineModules("zclog", ["zc:essentials", "zc:logmodules"], "Essentials", [
-  { key: "player", name: "Player events", label: "player events: join/leave, spawn, deaths, dimension, gamemode, emotes, effects, lag lines" },
-  { key: "blocks", name: "Block events", label: "block break, place, interact and explosions" },
-  { key: "entities", name: "Entity events", label: "entity interact, hurt, death, projectiles, taming, mob farm notes" },
-  { key: "items", name: "Item events", label: "item use, craft, drop, pickup, inventory changes, container take/put" },
-  { key: "redstone", name: "Redstone events", label: "levers, buttons, pistons, pressure plates, tripwires, target blocks" },
-  { key: "staff_audit", name: "Staff actions", label: "staff actions fed in by AdminTools (zc:audit)" },
-  { key: "movement", name: "Movement samples", label: "throttled movement samples" },
-  { key: "chat", name: "Chat messages", label: "chat messages" },
-  { key: "console", name: "Copy to ContentLog file", label: "copy of every log line to the server console / ContentLog file" },
-  { key: "scanner", name: "Chest scanner", label: "chest scanner item (right-click a container to see its history)" },
-  { key: "endersee", name: "EnderSee", label: "staff open an online player's ender chest to view and edit it (/zc:endersee); every change is logged as a staff action" },
-  { key: "invsee", name: "InvSee", label: "operators view and edit a player's inventory, armor and off hand (/zc:invsee or the Inventory Viewer item)" },
-  ...ANTI_DUPE_MODULES,
-  ...ESSENTIALS_MODULES,
-  ...SIT_MODULES,
-  ...ANTICHEAT_MODULES,
+  { key: "player", category: "Logging", name: "Player events", label: "player events: join/leave, spawn, deaths, dimension, gamemode, emotes, effects, lag lines" },
+  { key: "blocks", category: "Logging", name: "Block events", label: "block break, place, interact and explosions" },
+  { key: "entities", category: "Logging", name: "Entity events", label: "entity interact, hurt, death, projectiles, taming, mob farm notes" },
+  { key: "items", category: "Logging", name: "Item events", label: "item use, craft, drop, pickup, inventory changes, container take/put" },
+  { key: "redstone", category: "Logging", name: "Redstone events", label: "levers, buttons, pistons, pressure plates, tripwires, target blocks" },
+  { key: "staff_audit", category: "Logging", name: "Staff actions", label: "staff actions fed in by AdminTools (zc:audit)" },
+  { key: "movement", category: "Logging", name: "Movement samples", label: "throttled movement samples" },
+  { key: "chat", category: "Logging", name: "Chat messages", label: "chat messages" },
+  { key: "console", category: "Logging", name: "Copy to ContentLog file", label: "copy of every log line to the server console / ContentLog file" },
+  { key: "scanner", category: "Logging", name: "Chest scanner", label: "chest scanner item (right-click a container to see its history)" },
+  { key: "endersee", category: "Staff tools", name: "EnderSee", label: "staff open an online player's ender chest to view and edit it (/zc:endersee); every change is logged as a staff action" },
+  { key: "invsee", category: "Staff tools", name: "InvSee", label: "operators view and edit a player's inventory, armor and off hand (/zc:invsee or the Inventory Viewer item)" },
+  ...ESSENTIALS_MODULES.map((d) => ({ ...d, category: "Quality of life" })),
+  ...SIT_MODULES.map((d) => ({ ...d, category: "Quality of life" })),
+  ...ANTI_DUPE_MODULES.map((d) => ({ ...d, category: "Anti-dupe" })),
+  ...ANTICHEAT_MODULES.map((d) => ({ ...d, category: "Anticheat" })),
 ]);
 startEssentials(modOn);
 startSit(modOn);
@@ -717,7 +717,7 @@ try {
     } catch (e) {
       console.warn(`[ZEPHYCUBE_LOGS] Could not register /zc:logs: ${e}`);
     }
-    console.warn("[ZEPHYCUBE_LOGS] registering commands: zc:logs, zc:tps, zc:perms");
+    console.warn("[ZEPHYCUBE_LOGS] registering commands: zc:logs, zc:tps, zc:perms, zc:modules");
     try { registerPerms(init); } catch (e) { console.warn(`[ZEPHYCUBE_LOGS] Could not register /zc:perms: ${e}`); }
     try {
       init.customCommandRegistry.registerCommand(
