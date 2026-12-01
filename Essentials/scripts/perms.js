@@ -24,6 +24,8 @@ announcePerms("Essentials", [
   { tag: "zc:invsee", label: "InvSee: view and edit players' inventories (staff tags admin/moderator/mod also allow it)" },
   { tag: "zc:ac_bypass", label: "Anticheat bypass: never checked by the anticheat" },
   { tag: "zc:ac_alerts", label: "Anticheat alerts: gets a chat message when a player fails a check" },
+  { tag: "zc:itemlimit", label: "Item limiter: manage item limits (/zc:itemlimit)" },
+  { tag: "zc:itemlimit_bypass", label: "Item limiter bypass: items this player holds are never limited or counted" },
 ]);
 // ask the packs that loaded before this one to announce again
 requestHello();
