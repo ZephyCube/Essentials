@@ -1,6 +1,6 @@
-# Essentials 2.4.0
+# Essentials 2.5.0
 
-General server add-on: an activity logger with an in-game viewer, a chest scanner, a TPS monitor, InvSee and EnderSee, anti-dupe, double doors, a join welcome message, sitting on stairs, slabs and carpets, and an anticheat. Formerly **ZephyCube Log**; logging originally created by iHarvs (@iharvs). Logs are stored in the world, one set per day. Needs Minecraft 1.26.30 or newer (since 1.9.0, for InvSee) and the Essentials resource pack.
+General server add-on: an activity logger with an in-game viewer, a chest scanner, a TPS monitor, InvSee and EnderSee, anti-dupe, double doors, a join welcome message, sitting on stairs, slabs and carpets, an anticheat and an item limiter. Formerly **ZephyCube Log**; logging originally created by iHarvs (@iharvs). Logs are stored in the world, one set per day. Needs Minecraft 1.26.30 or newer (since 1.9.0, for InvSee) and the Essentials resource pack.
 
 ## Features (modules)
 `/zc:essentials` opens a menu of categories (Logging, Staff tools, Quality of life, Anti-dupe, Anticheat); pick one to get a switch per module in it (from the console it lists them); `/zc:essentials <module> on|off` also works (the old name `/zc:logmodules` still works too). Saved in the world. Turning a module off stops new lines of that kind; saved lines stay readable.
@@ -50,6 +50,18 @@ Written for Essentials (the idea came from the add-on "Bedrock Protect" by Nexiu
 
 `/zc:anticheat` opens the settings: staff alerts, putting flagged players back, operators not checked, taking creative-only items, kick level (0 = never), and the limits for hits per second, reach, blocks broken and placed per second and ground speed. Saved in the world. From the console it shows the settings and everyone's violation points. Combat logging is not part of this: that is the Combatlog add-on.
 
+## Item limiter (module)
+Written for Essentials (the idea came from the add-on "Item Limiter" by Cennac, whose terms do not allow redistributing modified versions, so none of its code is used). Caps how many of an item may exist on the server, for example 3 maces or 1 dragon egg. Module `item_limiter` (category Staff tools, on by default; nothing is limited until you add a limit).
+
+- An item is counted the first time a survival or adventure player has it (inventory, armor or off hand). Counted items carry a mark so they are never counted twice: non-stackable items get a hidden item property, stackable items get a lore line `Limited item`.
+- Once the limit is reached, picking up another one is blocked, and one that reaches a player's inventory some other way (crafting, a chest) is removed. A stack that only partly fits is cut down to what is left.
+- Creative and spectator players and players with the tag `zc:itemlimit_bypass` are not checked; the item is counted when a survival player gets it.
+- Placing a counted block (beacon, dragon egg, ...) frees its place; breaking it drops a new item that is counted again.
+- Per item options: announce in chat when someone gets one; destroyed items (burnt, void, despawned) free a place (approximate: only counted when a player is within 48 blocks and the item did not merge or go into a hopper); show where the holders are every N minutes.
+- Reset starts an item's count again from 0: every one out there counts as new, and the first ones players carry are counted again. Removing a limit takes the marks off as players carry the items.
+
+`/zc:itemlimit` opens the menu (operators and players with the tag `zc:itemlimit`): pick an item to change its limit, options, reset or remove it, or add a new one. Also `/zc:itemlimit list`, `set <item> <max>`, `remove <item>`, `reset <item>`, `resetall` (from chat or the console). Saved in the world.
+
 ## Commands
 | Command | Who | Use |
 | --- | --- | --- |
@@ -64,6 +76,7 @@ Written for Essentials (the idea came from the add-on "Bedrock Protect" by Nexiu
 | `/zc:endersee [player]` | staff (operators, tags `admin` / `moderator` / `mod` / `zc:endersee`) | Open a player's ender chest to view and edit it (EnderSee); without a player, a menu to pick one |
 | `/zc:invsee [player]` | staff (operators, tags `admin` / `moderator` / `mod` / `zc:invsee`) | Open a player's inventory to view and edit it (InvSee); without a player, a menu to pick one |
 | `/zc:anticheat` | operators | Anticheat settings (from the console: settings and violation points) |
+| `/zc:itemlimit` | operators, `zc:itemlimit` | Item limits menu; `list`, `set <item> <max>`, `remove <item>`, `reset <item>`, `resetall` |
 | `/zc:perms [player]` | operators | Permissions menu for all the installed add-ons: pick a player, then switch each permission tag on or off (from the console it lists who has what) |
 | `/zc:modules` | operators | Modules menu of every installed add-on: pick an add-on, then a category (from the console it lists the add-ons and their commands) |
 
@@ -80,6 +93,8 @@ Written for Essentials (the idea came from the add-on "Bedrock Protect" by Nexiu
 | `zc_logs` | Non-operators with this tag can open the viewer and the scanner |
 | `zc:ac_bypass` | Never checked by the anticheat |
 | `zc:ac_alerts` | Gets anticheat alerts in chat |
+| `zc:itemlimit` | Can manage item limits (`/zc:itemlimit`) |
+| `zc:itemlimit_bypass` | Items this player holds are never limited or counted |
 
 ## Permissions menu (`/zc:perms`)
 Every permission tag that one of the installed add-ons reads, in one place, grouped by add-on. Essentials does not keep a list of the other add-ons' permissions: each add-on announces its own when the world loads (see "Add-on registry" below), so a new or removed add-on shows up or disappears by itself. Turning one on adds the tag; turning it off removes the tag and also clears its bit in the AdminTools bitmask tag `zc:p.<hex>` where it has one.
@@ -93,6 +108,8 @@ What the add-ons announce today:
 | Use InvSee (also allowed by the tags `admin`, `moderator`, `mod` and by operator permission) | `zc:invsee` | none | Essentials |
 | Never checked by the anticheat | `zc:ac_bypass` | none | Essentials |
 | Anticheat alerts in chat | `zc:ac_alerts` | none | Essentials |
+| Manage item limits | `zc:itemlimit` | none | Essentials |
+| Item limiter bypass | `zc:itemlimit_bypass` | none | Essentials |
 | Cross the world border | `zc:border_bypass` | 8 | Border |
 | Low-TPS and mob cap alerts | `zc:lag_alert` | 10 | Clearlag |
 | Never combat tagged | `zc:combat_bypass` | none | Combatlog |
