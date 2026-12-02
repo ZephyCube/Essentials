@@ -21,6 +21,8 @@
 import * as mc from "@minecraft/server";
 import { ActionFormData, ModalFormData } from "@minecraft/server-ui";
 import { showForm } from "./modules.js";
+import { tagged } from "./style.js";
+import { audit } from "./registry.js";
 
 const { world, system } = mc;
 
@@ -110,7 +112,7 @@ function tellFull(player, item, lim) {
   if (system.currentTick - last < 40) return;
   warned.set(player.id, system.currentTick);
   try {
-    player.sendMessage({ rawtext: [{ text: `§cOnly ${lim.max} ` }, itemName(item), { text: ` may exist on this server, and that many are already out there.` }] });
+    player.sendMessage(tagged({ rawtext: [{ text: `§cOnly ${lim.max} ` }, itemName(item), { text: ` may exist on this server, and that many are already out there.` }] }));
     player.playSound("note.bass");
   } catch { }
 }
@@ -135,7 +137,7 @@ function judge(player, item) {
   setMark(item, lim.gen);
   save();
   if (lim.announce) {
-    try { world.sendMessage({ rawtext: [{ text: `§p${player.name}§f got ` }, itemName(item), { text: ` §7(${lim.count}/${lim.max})` }] }); } catch { }
+    try { world.sendMessage(tagged({ rawtext: [{ text: `§p${player.name}§f got ` }, itemName(item), { text: ` §7(${lim.count}/${lim.max})` }] })); } catch { }
   }
   return item;
 }
@@ -182,7 +184,7 @@ function freeDestroyed(info) {
   } catch { return; }
   lim.count = Math.max(0, lim.count - info.amount);
   save();
-  try { world.sendMessage({ rawtext: [{ text: `${info.amount > 1 ? info.amount + " " : ""}` }, { translate: info.key }, { text: ` was destroyed, so another can be obtained §7(${lim.count}/${lim.max})` }] }); } catch { }
+  try { world.sendMessage(tagged({ rawtext: [{ text: `${info.amount > 1 ? info.amount + " " : ""}` }, { translate: info.key }, { text: ` was destroyed, so another can be obtained §7(${lim.count}/${lim.max})` }] })); } catch { }
 }
 
 // ---- holders' locations ----------------------------------------------------------------------------------------
@@ -207,7 +209,7 @@ function reveal() {
         holders.push(`§p${p.name}§f at ${Math.floor(l.x)} ${Math.floor(l.y)} ${Math.floor(l.z)} (${short(p.dimension.id)})`);
       }
     }
-    if (holders.length) try { world.sendMessage(`${short(id)} holders: ${holders.join(", ")}`); } catch { }
+    if (holders.length) try { world.sendMessage(tagged(`${short(id)} holders: ${holders.join(", ")}`)); } catch { }
   }
 }
 
@@ -249,15 +251,16 @@ async function editLimit(player, id) {
   const v = [...r.formValues];
   const target = id ?? normId(v.shift());
   const [maxS, announce, freeDestroyed, revealMins, reset, remove] = v;
-  if (!target || !/^[a-z0-9_.-]+:[a-z0-9_./-]+$/.test(target)) { player.sendMessage("§cThat is not an item id."); return; }
-  if (remove) { delete limits[target]; save(); player.sendMessage(`The limit for ${short(target)} was removed.`); return; }
+  if (!target || !/^[a-z0-9_.-]+:[a-z0-9_./-]+$/.test(target)) { player.sendMessage(tagged("§cThat is not an item id.")); return; }
+  if (remove) { delete limits[target]; save(); audit(player, "removed item limit", short(target)); player.sendMessage(tagged(`The limit for ${short(target)} was removed.`)); return; }
   const max = Math.floor(Number(maxS));
-  if (!Number.isFinite(max) || max < 0) { player.sendMessage("§cThe most that may exist has to be 0 or more."); return; }
+  if (!Number.isFinite(max) || max < 0) { player.sendMessage(tagged("§cThe most that may exist has to be 0 or more.")); return; }
   setLimit(target, max);
   Object.assign(limits[target], { announce: !!announce, freeDestroyed: !!freeDestroyed, revealMins: Number(revealMins) || 0 });
   if (reset) resetLimit(target);
   save();
-  player.sendMessage(`Saved. ${line(target, limits[target])}`);
+  audit(player, id ? "changed item limit" : "added item limit", short(target), `${line(target, limits[target])}${reset ? ", count reset" : ""}`);
+  player.sendMessage(tagged(`Saved. ${line(target, limits[target])}`));
 }
 
 async function openMenu(player) {
@@ -361,6 +364,7 @@ export function startItemLimit(on) {
       const fail = (message) => ({ status: mc.CustomCommandStatus.Failure, message });
       if (isPlayer && !canManage(src)) return fail("Only operators and players with the tag zc:itemlimit can change item limits.");
       const id = itemType?.id;
+      const who = src ?? origin.initiator;
       switch (action ?? "menu") {
         case "menu":
           if (!isPlayer) return ok(listText());
@@ -372,17 +376,21 @@ export function startItemLimit(on) {
           if (!id) return fail("Name an item: /zc:itemlimit set <item> <max>");
           if (max === undefined || max < 0) return fail("Give the most that may exist (0 or more): /zc:itemlimit set <item> <max>");
           system.run(() => setLimit(id, max));
+          audit(who, "set item limit", short(id), `max ${max}`);
           return ok(`${short(id)} is now limited to ${max}.`);
         case "remove":
           if (!id || !limits[id]) return fail(id ? `${short(id)} has no limit.` : "Name an item: /zc:itemlimit remove <item>");
           system.run(() => { delete limits[id]; save(); });
+          audit(who, "removed item limit", short(id));
           return ok(`The limit for ${short(id)} was removed.`);
         case "reset":
           if (!id || !limits[id]) return fail(id ? `${short(id)} has no limit.` : "Name an item: /zc:itemlimit reset <item>");
           system.run(() => resetLimit(id));
+          audit(who, "reset item limit count", short(id));
           return ok(`The count for ${short(id)} starts again from 0.`);
         case "resetall":
           system.run(() => { for (const k of Object.keys(limits)) resetLimit(k); });
+          audit(who, "reset every item limit count");
           return ok("Every item limit count starts again from 0.");
       }
       return fail("Unknown action.");

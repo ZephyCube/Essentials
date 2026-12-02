@@ -15,6 +15,8 @@
 import * as mc from "@minecraft/server";
 import { ModalFormData } from "@minecraft/server-ui";
 import { showForm } from "./modules.js";
+import { tagged } from "./style.js";
+import { audit } from "./registry.js";
 
 const { world, system } = mc;
 
@@ -119,7 +121,7 @@ export function startAnticheat(on, report, isStaff) {
       report(text, { player: p.name, check, location: fl(p.location), dimension: p.dimension.id });
       if (settings.alerts) {
         for (const s of world.getAllPlayers()) {
-          try { if (s.id !== p.id && (isStaff(s) || s.hasTag("zc:ac_alerts"))) s.sendMessage(`§cAnticheat: §f${text}`); } catch { }
+          try { if (s.id !== p.id && (isStaff(s) || s.hasTag("zc:ac_alerts"))) s.sendMessage(tagged(`§cAnticheat: §f${text}`)); } catch { }
         }
       }
     }
@@ -359,9 +361,12 @@ export function startAnticheat(on, report, isStaff) {
     const r = await showForm(player, f);
     if (!r || r.canceled || !r.formValues) return;
     const [alerts, setbackOn, opsBypass, removeIllegal, kickAt, maxCps, reach10, maxBreaks, maxPlaces, maxSpeed] = r.formValues;
+    const old = settings;
     settings = { ...settings, alerts, setback: setbackOn, opsBypass, removeIllegal, kickAt, maxCps, reach: reach10 / 10, maxBreaks, maxPlaces, maxSpeed };
     saveSettings();
-    try { player.sendMessage(`Anticheat settings saved. Kick: ${kickAt > 0 ? `at ${kickAt} points` : "off"}.`); } catch { }
+    const diff = Object.keys(settings).filter((k) => settings[k] !== old[k]).map((k) => `${k} ${old[k]} -> ${settings[k]}`);
+    if (diff.length) audit(player, "changed anticheat settings", "", diff.join(", "));
+    try { player.sendMessage(tagged(`Anticheat settings saved. Kick: ${kickAt > 0 ? `at ${kickAt} points` : "off"}.`)); } catch { }
   }
   const summary = () => {
     const top = world.getAllPlayers().map((p) => [p.name, vl.get(p.id) ?? 0]).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
