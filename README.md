@@ -1,6 +1,6 @@
 <p align="center"><img src="logo.png" alt="Essentials" width="160"></p>
 
-# Essentials v2.5.0
+# Essentials v2.6.0
 
 General server add-on: an activity logger with an in-game viewer, a chest scanner, a TPS monitor, InvSee and EnderSee, anti-dupe, double doors, a join welcome message, sitting on stairs, slabs and carpets, an anticheat and an item limiter. Formerly **ZephyCube Log**; logging originally created by iHarvs (@iharvs). Logs are stored in the world, one set per day. Needs Minecraft 1.26.30 or newer (since 1.9.0, for InvSee) and the Essentials resource pack.
 
@@ -12,7 +12,7 @@ General server add-on: an activity logger with an in-game viewer, a chest scanne
 > [!IMPORTANT]
 > Updating from ZephyCube Log: the pack keeps the same UUIDs, so your world's pack lists and saved logs stay as they are. Delete the old `ZephyCubeLog` and `ZephyCubeLog-RP` folders before adding `Essentials` and `Essentials-RP`, because two folders with the same UUID conflict.
 
-Download `Essentials-v2.5.0-BP.mcaddon` (behavior pack) and `Essentials-v2.5.0-RP.mcaddon` (resource pack) from the Releases page and open both. Or install by hand: copy the `Essentials` folder into your world's `behavior_packs` folder and `Essentials-RP` into `resource_packs`, then add each pack's `uuid` and `version` (from its `manifest.json`) to the world's `world_behavior_packs.json` / `world_resource_packs.json`. Needs `@minecraft/server` 2.9.0 and `@minecraft/server-ui` 2.1.0.
+Download `Essentials-v2.6.0-BP.mcaddon` (behavior pack) and `Essentials-v2.6.0-RP.mcaddon` (resource pack) from the Releases page and open both. Or install by hand: copy the `Essentials` folder into your world's `behavior_packs` folder and `Essentials-RP` into `resource_packs`, then add each pack's `uuid` and `version` (from its `manifest.json`) to the world's `world_behavior_packs.json` / `world_resource_packs.json`. Needs `@minecraft/server` 2.9.0 and `@minecraft/server-ui` 2.1.0.
 
 ## Features (modules)
 `/zc:essentials` opens a menu of categories (Logging, Staff tools, Quality of life, Anti-dupe, Anticheat); pick one to get a switch per module in it (from the console it lists them); `/zc:essentials <module> on|off` also works (the old name `/zc:logmodules` still works too). Saved in the world. Turning a module off stops new lines of that kind; saved lines stay readable.
@@ -32,7 +32,7 @@ Download `Essentials-v2.5.0-BP.mcaddon` (behavior pack) and `Essentials-v2.5.0-R
 | EnderSee (`endersee`) | staff (operators, or players with the tag `admin`, `moderator`, `mod` or `zc:endersee`) open an online player's ender chest as a normal chest screen and change it: `/zc:endersee [player]`, then press the inventory key. Changes go straight to the player's real ender chest (enchantments, names and shulker contents are kept), and every item taken or put is logged as a STAFF line. If both change the same slot at the same moment, the player's ender chest wins. Offline players cannot be opened |
 | InvSee (`invsee`) | staff (operators, or players with the tag `admin`, `moderator`, `mod` or `zc:invsee`) open a player's inventory, armor and off hand and change them; for everyone else the command and the item do nothing: `/zc:invsee [player]`, or use the Inventory Viewer item (`/give @s r4isen1920_invsee:inventory`) and pick a player. InvSee v2.0.0 by r4isen1920, merged; needs the Essentials resource pack for its screen |
 | Double doors (`doors`) | opening or closing one half of a double door also opens or closes the other half. Wooden doors only (iron doors stay redstone-only). Sneak while clicking to move one half alone |
-| Welcome message (`welcome`) | a player who joins gets `[!] Welcome to <server> server, enjoy your stay!` in chat, followed by up to 10 extra rows you add (rules, Discord link, ...). `/zc:welcome` opens an editor: the server name (default WhitemaneSMP), one field per row (empty a field to remove that row) and an empty field to add a row. Rows can use `&` color codes, e.g. `&e` for yellow |
+| Welcome message (`welcome`) | a player who joins gets `[!] Welcome to <server> server, enjoy your stay!` in chat, followed by up to 10 extra rows you add (rules, Discord link, ...). `/zc:welcome` opens an editor that shows the current message with its colors at the top, then the server name (default WhitemaneSMP), one field per row (empty a field to remove that row) and an empty field to add a row. Press Preview to see the new message with its colors, then Save or Edit again. The server name and rows can use `&` color codes, e.g. `&e` for yellow. The message has no add-on tag, just `[!]` |
 | Sit (`sit`) | right-click stairs, a bottom slab or a carpet with an empty hand to sit on it; sneak to stand up. Stairs turn you to face away from the high step. One player per seat; the block above has to be free. The seat goes away when you stand up, when the block is broken or changed, or when the module is turned off (everyone sitting stands up) |
 
 ## Anti-dupe (modules)

@@ -8,9 +8,11 @@
 //              /zc:welcome add "<text>"         add a row at the end
 //              /zc:welcome remove <row>         remove an extra row (1 = the first row after the welcome line)
 //              /zc:welcome list                 show the message with row numbers
-//            Rows can use color codes with & or § (for example &e for yellow); they start white.
+//            Rows and the server name can use color codes with & or § (for example &e for yellow); rows start white,
+//            the name yellow. The editor shows a preview with the colors before saving. The message has no add-on tag:
+//            it starts with the "[!]" mark, which every ZephyCube pack's style.js leaves alone.
 import * as mc from "@minecraft/server";
-import { ModalFormData } from "@minecraft/server-ui";
+import { MessageFormData, ModalFormData } from "@minecraft/server-ui";
 import { showForm } from "./modules.js";
 
 const { world, system } = mc;
@@ -58,7 +60,7 @@ function colorRow(text) {
 }
 
 export function welcomeText(name = serverName(), rows = extraRows()) {
-  return [`§7[§e!§7] §fWelcome to §e${name}§f server, enjoy your stay!`, ...rows.map(colorRow)].join("\n§r");
+  return [`§7[§e!§7] §fWelcome to ${colorName(name)}§f server, enjoy your stay!`, ...rows.map(colorRow)].join("\n§r");
 }
 
 function numberedText(name = serverName(), rows = extraRows()) {
@@ -68,24 +70,48 @@ function numberedText(name = serverName(), rows = extraRows()) {
   return lines.join("\n§r");
 }
 
-// One form for everything: the server name, one field per extra row (empty a field to remove that row),
-// and an empty field at the end to add a row.
-async function openWelcomeEditor(player) {
-  const name = serverName();
-  const rows = extraRows();
+// "&e" in the server name works like in rows; the name is yellow unless it has its own colors.
+function colorName(name) {
+  return "§e" + name.replace(/&([0-9a-fk-or])/gi, "§$1") + "§r";
+}
+
+// The editor shows the message as players will see it, colors and all, at the top of the form. Bedrock forms
+// cannot update while you type, so after Save a preview screen shows the new message with its colors:
+// "Save" keeps it, "Edit again" goes back to the editor with what you typed, closing the screen saves nothing.
+async function openWelcomeEditor(player, draft) {
+  const savedName = serverName();
+  const name = draft?.name ?? savedName;
+  const rows = draft?.rows ?? extraRows();
   const form = new ModalFormData().title("Welcome message");
-  form.textField("Server name\n§7Welcome to <server name> server, enjoy your stay!", "server name", { defaultValue: name });
+  form.label(`§7Preview (what players see):\n§r${welcomeText(name, rows)}`);
+  form.textField("Server name\n§7& color codes work here and in rows, e.g. &a green, &l bold", "server name", { defaultValue: name });
   rows.forEach((r, i) => form.textField(`Row ${i + 1}§7 (empty it to remove the row)`, "text", { defaultValue: r }));
   if (rows.length < MAX_ROWS) form.textField("Add a row§7 (& color codes work, e.g. &e yellow)", "text");
-  form.submitButton("Save");
+  form.submitButton("Preview");
   const r = await showForm(player, form);
   if (!r || r.canceled || !r.formValues) return;
-  const vals = r.formValues.map((v) => cleanRow(v));
-  const newName = vals[0].slice(0, 48) || name;
-  const newRows = vals.slice(1).filter((v) => v);
+  // labels have no value; the text fields are the strings, in order
+  const vals = r.formValues.filter((v) => typeof v === "string").map((v) => cleanRow(v));
+  const newName = vals[0]?.slice(0, 48) || name;
+  const newRows = vals.slice(1).filter((v) => v).slice(0, MAX_ROWS);
+
+  const preview = new MessageFormData()
+    .title("Welcome message preview")
+    .body(`§7Players who join will see:\n\n§r${welcomeText(newName, newRows)}`)
+    .button1("Save")
+    .button2("Edit again");
+  const p = await showForm(player, preview);
+  if (!p || p.canceled) {
+    try { player.sendMessage("§7Welcome message not saved."); } catch {}
+    return;
+  }
+  if (p.selection === 1) return openWelcomeEditor(player, { name: newName, rows: newRows });
   try { world.setDynamicProperty(SERVER_NAME_KEY, newName); } catch {}
   saveRows(newRows);
-  try { player.sendMessage(`Welcome message saved. Players who join will see:\n${welcomeText(newName, newRows)}`); } catch {}
+  try {
+    player.sendMessage("Welcome message saved. Players who join will see:");
+    player.sendMessage(welcomeText(newName, newRows)); // starts with the [!] mark, so it is sent as it is, colors kept
+  } catch {}
 }
 
 /* ---------- double doors ---------- */
