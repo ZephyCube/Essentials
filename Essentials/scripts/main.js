@@ -1,8 +1,9 @@
-import "./style.js";
+import { tagged } from "./style.js";
 import * as mc from "@minecraft/server";
 import { ActionFormData, ModalFormData } from "@minecraft/server-ui";
 import { defineModules } from "./modules.js";
 import { registerPerms } from "./perms.js";
+import { onAudit } from "./registry.js";
 import { startAntiDupe, ANTI_DUPE_MODULES } from "./antidupe.js";
 import "./invsee.js"; // InvSee by r4isen1920, the "invsee" module
 import { startEnderSee } from "./endersee.js";
@@ -21,7 +22,7 @@ const modOn = defineModules("zclog", ["zc:essentials", "zc:logmodules"], "Essent
   { key: "entities", category: "Logging", name: "Entity events", label: "entity interact, hurt, death, projectiles, taming, mob farm notes" },
   { key: "items", category: "Logging", name: "Item events", label: "item use, craft, drop, pickup, inventory changes, container take/put" },
   { key: "redstone", category: "Logging", name: "Redstone events", label: "levers, buttons, pistons, pressure plates, tripwires, target blocks" },
-  { key: "staff_audit", category: "Logging", name: "Staff actions", label: "staff actions fed in by AdminTools (zc:audit)" },
+  { key: "staff_audit", category: "Logging", name: "Staff actions", label: "staff actions: settings and commands of every ZephyCube add-on, and AdminTools (zc:audit)" },
   { key: "movement", category: "Logging", name: "Movement samples", label: "throttled movement samples" },
   { key: "chat", category: "Logging", name: "Chat messages", label: "chat messages" },
   { key: "console", category: "Logging", name: "Copy to ContentLog file", label: "copy of every log line to the server console / ContentLog file" },
@@ -72,7 +73,7 @@ world.afterEvents.itemStartUse.subscribe(e => {
   try {
     if (e.itemStack?.typeId !== "r4isen1920_invsee:inventory") return;
     const m = globalThis.__zcInvseeGate(e.source);
-    if (m) e.source.sendMessage(`§c${m}`);
+    if (m) e.source.sendMessage(tagged(`§c${m}`));
   } catch {}
 });
 
@@ -544,14 +545,14 @@ async function showForm(form, player) {
 async function openLogMenu(player) {
   try {
     if (!canViewLogs(player)) {
-      player.sendMessage("§cOnly operators can read the logs.");
+      player.sendMessage(tagged("§cOnly operators can read the logs."));
       return;
     }
     flushToDatabase();
     for (;;) {
       const index = loadIndex();
       const days = Object.keys(index).sort().reverse();
-      if (days.length === 0) { player.sendMessage("§eLogs: nothing saved yet."); return; }
+      if (days.length === 0) { player.sendMessage(tagged("§eLogs: nothing saved yet.")); return; }
 
       const menu = new ActionFormData().title("Essentials Logs").body("Pick a day:");
       for (const day of days) menu.button(`${day}\n${index[day].lines} lines`);
@@ -735,7 +736,7 @@ try {
           const isPlayer = player?.typeId === "minecraft:player";
           if (isPlayer && !canViewLogs(player)) return { status: mc.CustomCommandStatus?.Failure ?? 1, message: "Staff only." };
           const text = tpsReport();
-          if (isPlayer) { system.run(() => { try { player.sendMessage(text); } catch {} }); return { status: mc.CustomCommandStatus?.Success ?? 0 }; }
+          if (isPlayer) { system.run(() => { try { player.sendMessage(tagged(text)); } catch {} }); return { status: mc.CustomCommandStatus?.Success ?? 0 }; }
           return { status: mc.CustomCommandStatus?.Success ?? 0, message: text.replace(/§./g, "") };
         }
       );
@@ -1198,6 +1199,8 @@ try {
     emit("staff_audit", { player, action, target, detail: rest.join("|") });
   });
 } catch {}
+// Essentials' own staff actions (settings menus, /zc:perms, item limits, welcome, module switches), see registry.js audit()
+onAudit((player, action, target, detail) => emit("staff_audit", { player, action, target, detail }));
 
 if (CONFIG.logGameMode) {
   subscribe("playerGameModeChange", world.afterEvents.playerGameModeChange, e => {
@@ -1396,7 +1399,7 @@ if (CONFIG.logRedstone) {
 startAntiDupe(modOn, (text, data = {}) => {
   emit("dupe_blocked", { text, ...data });
   for (const p of world.getAllPlayers()) {
-    try { if (canViewLogs(p)) p.sendMessage(`§cAnti-dupe: ${text.replace(/§./g, "")}`); } catch {}
+    try { if (canViewLogs(p)) p.sendMessage(tagged(`§cAnti-dupe: ${text.replace(/§./g, "")}`)); } catch {}
   }
 });
 

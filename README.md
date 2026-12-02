@@ -1,6 +1,6 @@
 <p align="center"><img src="logo.png" alt="Essentials" width="160"></p>
 
-# Essentials v2.6.0
+# Essentials v2.7.0
 
 General server add-on: an activity logger with an in-game viewer, a chest scanner, a TPS monitor, InvSee and EnderSee, anti-dupe, double doors, a join welcome message, sitting on stairs, slabs and carpets, an anticheat and an item limiter. Formerly **ZephyCube Log**; logging originally created by iHarvs (@iharvs). Logs are stored in the world, one set per day. Needs Minecraft 1.26.30 or newer (since 1.9.0, for InvSee) and the Essentials resource pack.
 
@@ -12,7 +12,7 @@ General server add-on: an activity logger with an in-game viewer, a chest scanne
 > [!IMPORTANT]
 > Updating from ZephyCube Log: the pack keeps the same UUIDs, so your world's pack lists and saved logs stay as they are. Delete the old `ZephyCubeLog` and `ZephyCubeLog-RP` folders before adding `Essentials` and `Essentials-RP`, because two folders with the same UUID conflict.
 
-Download `Essentials-v2.6.0-BP.mcaddon` (behavior pack) and `Essentials-v2.6.0-RP.mcaddon` (resource pack) from the Releases page and open both. Or install by hand: copy the `Essentials` folder into your world's `behavior_packs` folder and `Essentials-RP` into `resource_packs`, then add each pack's `uuid` and `version` (from its `manifest.json`) to the world's `world_behavior_packs.json` / `world_resource_packs.json`. Needs `@minecraft/server` 2.9.0 and `@minecraft/server-ui` 2.1.0.
+Download `Essentials-v2.7.0-BP.mcaddon` (behavior pack) and `Essentials-v2.7.0-RP.mcaddon` (resource pack) from the Releases page and open both. Or install by hand: copy the `Essentials` folder into your world's `behavior_packs` folder and `Essentials-RP` into `resource_packs`, then add each pack's `uuid` and `version` (from its `manifest.json`) to the world's `world_behavior_packs.json` / `world_resource_packs.json`. Needs `@minecraft/server` 2.9.0 and `@minecraft/server-ui` 2.1.0.
 
 ## Features (modules)
 `/zc:essentials` opens a menu of categories (Logging, Staff tools, Quality of life, Anti-dupe, Anticheat); pick one to get a switch per module in it (from the console it lists them); `/zc:essentials <module> on|off` also works (the old name `/zc:logmodules` still works too). Saved in the world. Turning a module off stops new lines of that kind; saved lines stay readable.
@@ -24,7 +24,7 @@ Download `Essentials-v2.6.0-BP.mcaddon` (behavior pack) and `Essentials-v2.6.0-R
 | Entity events (`entities`) | entity interact, hurt, death (player kills), projectile hits, taming, mob farm notes |
 | Item events (`items`) | item use, craft, drop, pickup, inventory changes, container take/put, cursor grab/release |
 | Redstone events (`redstone`) | levers, buttons, pistons, pressure plates, tripwires, target blocks |
-| Staff actions (`staff_audit`) | staff actions sent by AdminTools (`scriptevent zc:audit player\|action\|target\|detail`) |
+| Staff actions (`staff_audit`) | staff actions of every ZephyCube add-on: `/zc:perms` changes, item limits, welcome message edits, anticheat settings, module switches (all add-ons), border changes, lag clears and hotspot teleports, combat settings, safezones, the item blacklist and combat-log kills; plus AdminTools (`scriptevent zc:audit player\|action\|target\|detail`). Each line names the add-on, e.g. `STAFF Steve [Border] set the border -> Overworld: radius 5000`. Never rate limited; with `console` on they also go to the ContentLog file |
 | Movement samples (`movement`) | throttled movement samples (off in the config by default) |
 | Chat messages (`chat`) | chat messages |
 | Copy to ContentLog file (`console`) | copy of each line to the server console / ContentLog file (needs `content-log-file-enabled=true`), rate limited per player and event type |
@@ -138,6 +138,7 @@ Each pack runs on its own and cannot read another pack's world properties, so th
 | `zc:registry_hello` | `{"addon":"Border","perms":[{"tag":"zc:border_bypass","label":"Border bypass: can cross the world border","bit":8}],"modules":"zc:bordermodules"}` | An add-on says which permission tags it reads (`bit` is optional) and which command opens its modules menu (optional). Sent when the world loads and on every request. |
 | `zc:registry_request` | empty | Asks every add-on to send its hello again. Essentials sends it when the world loads, so the load order does not matter. |
 | `zc:modules_open` | `{"addon":"Border","player":"<player id>"}` | Asks that add-on to open its modules menu for that player (operators only). |
+| `zc:audit` | `Steve\|[Border] set the border\|Overworld\|radius 5000` | A staff action (player, action, target, detail). Essentials logs it as a STAFF line. The add-ons send it through `audit()` in `registry.js`. |
 
 Another add-on can show up in `/zc:perms` and `/zc:modules` by sending the hello (at most 32 permissions, 2048 characters) and answering the request.
 

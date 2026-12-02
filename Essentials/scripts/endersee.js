@@ -9,6 +9,7 @@
 import { world, system, CommandPermissionLevel, CustomCommandStatus, CustomCommandParamType } from "@minecraft/server";
 import { ActionFormData } from "@minecraft/server-ui";
 import { showForm } from "./modules.js";
+import { tagged } from "./style.js";
 
 const ENTITY = "zc:ender_viewer";
 const SIZE = 27;
@@ -34,11 +35,11 @@ export function startEnderSee(gate, audit) {
 
   function open(staff, target) {
     const m = gate(staff);
-    if (m) { staff.sendMessage(`§c${m}`); return; }
-    if (!target?.isValid) { staff.sendMessage("§cThat player is not online."); return; }
-    if (sessions.has(staff.id)) { staff.sendMessage("§cClose the ender chest you have open first."); return; }
+    if (m) { staff.sendMessage(tagged(`§c${m}`)); return; }
+    if (!target?.isValid) { staff.sendMessage(tagged("§cThat player is not online.")); return; }
+    if (sessions.has(staff.id)) { staff.sendMessage(tagged("§cClose the ender chest you have open first.")); return; }
     const ender = enderOf(target);
-    if (!ender) { staff.sendMessage("§cCould not read that player's ender chest."); return; }
+    if (!ender) { staff.sendMessage(tagged("§cCould not read that player's ender chest.")); return; }
     let entity;
     try {
       entity = staff.dimension.spawnEntity(ENTITY, staff.location);
@@ -48,7 +49,7 @@ export function startEnderSee(gate, audit) {
       if (!entity.getComponent("minecraft:rideable")?.addRider(staff)) throw new Error("could not seat the viewer");
     } catch (e) {
       try { entity?.remove(); } catch { }
-      staff.sendMessage("§cCould not open the ender chest viewer here.");
+      staff.sendMessage(tagged("§cCould not open the ender chest viewer here."));
       return;
     }
     const last = [];
@@ -58,7 +59,7 @@ export function startEnderSee(gate, audit) {
     system.runTimeout(() => {
       try { staff.playAnimation("animation.r4isen1920_invsee.player.riding.cancel", { stopExpression: "q.is_sneaking || !q.is_riding" }); } catch { }
     }, 2);
-    staff.sendMessage(`§aEnder chest of ${target.name}: press your inventory key (or tap the inventory button) to open it. Sneak to leave.`);
+    staff.sendMessage(tagged(`§aEnder chest of ${target.name}: press your inventory key (or tap the inventory button) to open it. Sneak to leave.`));
     audit(staff.name, "opened the ender chest of", target.name, "");
   }
 
@@ -70,7 +71,7 @@ export function startEnderSee(gate, audit) {
       box?.clearAll(); // nothing may drop or stay behind
       s.entity.remove();
     } catch { }
-    if (why) { try { s.staff.sendMessage(`§e${why}`); } catch { } }
+    if (why) { try { s.staff.sendMessage(tagged(`§e${why}`)); } catch { } }
     try { audit(s.staffName, "closed the ender chest of", s.targetName, s.changes ? `${s.changes} change(s)` : "no changes"); } catch { }
   }
 
@@ -135,7 +136,7 @@ export function startEnderSee(gate, audit) {
 
   async function pick(staff) {
     const players = world.getAllPlayers().filter((p) => p.id !== staff.id).sort((a, b) => a.name.localeCompare(b.name));
-    if (!players.length) { staff.sendMessage("§eNo other players are online."); return; }
+    if (!players.length) { staff.sendMessage(tagged("§eNo other players are online.")); return; }
     const form = new ActionFormData().title("EnderSee").body("Pick a player to open their ender chest.");
     for (const p of players) form.button(p.name);
     const r = await showForm(staff, form);

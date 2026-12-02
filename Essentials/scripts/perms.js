@@ -13,7 +13,8 @@
 import * as mc from "@minecraft/server";
 import { ActionFormData, ModalFormData } from "@minecraft/server-ui";
 import { showForm } from "./modules.js";
-import { addons, announcePerms, requestHello, openModules } from "./registry.js";
+import { addons, announcePerms, requestHello, openModules, audit } from "./registry.js";
+import { tagged } from "./style.js";
 
 const { world, system } = mc;
 
@@ -87,7 +88,8 @@ async function editPlayer(staff, target) {
     if (vals[i] === hasPerm(target, p)) return;
     try { setPerm(target, p, vals[i]); changed.push(`${p.tag} ${vals[i] ? "§aon" : "§coff"}§r`); } catch { }
   });
-  try { staff.sendMessage(changed.length ? `Permissions of ${target.name}: ${changed.join(", ")}.` : `No changes for ${target.name}.`); } catch { }
+  if (changed.length) audit(staff, "changed permissions", target.name, changed.join(", "));
+  try { staff.sendMessage(tagged(changed.length ? `Permissions of ${target.name}: ${changed.join(", ")}.` : `No changes for ${target.name}.`)); } catch { }
 }
 
 async function pickPlayer(staff) {
@@ -106,7 +108,7 @@ async function pickPlayer(staff) {
 
 async function modulesHub(player) {
   const list = addonList().filter((a) => a.modules);
-  if (!list.length) { try { player.sendMessage("No add-on has a modules menu."); } catch { } return; }
+  if (!list.length) { try { player.sendMessage(tagged("No add-on has a modules menu.")); } catch { } return; }
   const form = new ActionFormData().title("Modules").body("Pick an add-on.");
   for (const a of list) form.button(`${a.addon}\n§8/${a.modules}`);
   const r = await showForm(player, form);

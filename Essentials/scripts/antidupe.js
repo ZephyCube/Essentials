@@ -11,6 +11,7 @@
 //   inventory_sync     remembers what each player carries; after a crash or rejoin, items that are
 //                      more than the last saved count are removed. New items count only after 15 seconds.
 import { world, system } from "@minecraft/server";
+import { tagged } from "./style.js";
 
 const FEEDERS = new Set(["minecraft:hopper", "minecraft:dropper", "minecraft:dispenser"]);
 const BUNDLE_HOLDERS = new Set(["minecraft:hopper", "minecraft:dropper", "minecraft:dispenser", "minecraft:crafter"]);
@@ -90,7 +91,7 @@ export function startAntiDupe(on, report) {
       if (!on("disable_bundles") || !isBundle(ev.itemStack?.typeId)) return;
       ev.cancel = true;
       const p = ev.source;
-      system.run(() => { try { p.sendMessage("§cBundles are disabled on this server."); } catch { } });
+      system.run(() => { try { p.sendMessage(tagged("§cBundles are disabled on this server.")); } catch { } });
     } catch { }
   });
   function unpackBundles(p) {
@@ -113,7 +114,7 @@ export function startAntiDupe(on, report) {
         if (left) p.dimension.spawnItem(left, p.location);
       }
     }
-    p.sendMessage(`§cBundles are disabled on this server: ${found.length} bundle(s) removed${returned ? `, ${returned} item(s) inside were given back` : ""}.`);
+    p.sendMessage(tagged(`§cBundles are disabled on this server: ${found.length} bundle(s) removed${returned ? `, ${returned} item(s) inside were given back` : ""}.`));
     report(`${p.name}: ${found.length} bundle(s) removed, contents given back (bundles disabled)`, { player: p.name, location: fl(p.location), dimension: p.dimension.id });
   }
   system.runInterval(() => {
@@ -278,7 +279,7 @@ export function startAntiDupe(on, report) {
           const left = p.getComponent("minecraft:inventory")?.container?.addItem(st);
           if (left) e.dimension.spawnItem(left, p.location);
           e.remove();
-          p.sendMessage("§cItems cannot be thrown into Nether portals: it was given back to you.");
+          p.sendMessage(tagged("§cItems cannot be thrown into Nether portals: it was given back to you."));
           report(`${p.name}: ${st.amount}x ${st.typeId.replace("minecraft:", "")} thrown into a Nether portal was given back (portal dupe)`, { player: p.name, location: fl(p.location), dimension: p.dimension.id });
         }
       } catch { }

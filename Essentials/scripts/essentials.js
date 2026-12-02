@@ -14,6 +14,8 @@
 import * as mc from "@minecraft/server";
 import { MessageFormData, ModalFormData } from "@minecraft/server-ui";
 import { showForm } from "./modules.js";
+import { tagged } from "./style.js";
+import { audit } from "./registry.js";
 
 const { world, system } = mc;
 
@@ -102,15 +104,16 @@ async function openWelcomeEditor(player, draft) {
     .button2("Edit again");
   const p = await showForm(player, preview);
   if (!p || p.canceled) {
-    try { player.sendMessage("§7Welcome message not saved."); } catch {}
+    try { player.sendMessage(tagged("§7Welcome message not saved.")); } catch {}
     return;
   }
   if (p.selection === 1) return openWelcomeEditor(player, { name: newName, rows: newRows });
   try { world.setDynamicProperty(SERVER_NAME_KEY, newName); } catch {}
   saveRows(newRows);
+  audit(player, "changed the welcome message", "", `server name "${newName}", ${newRows.length} extra row(s)`);
   try {
-    player.sendMessage("Welcome message saved. Players who join will see:");
-    player.sendMessage(welcomeText(newName, newRows)); // starts with the [!] mark, so it is sent as it is, colors kept
+    player.sendMessage(tagged("Welcome message saved. Players who join will see:"));
+    player.sendMessage(tagged(welcomeText(newName, newRows))); // starts with the [!] mark, so it is sent as it is, colors kept
   } catch {}
 }
 
@@ -199,7 +202,7 @@ export function startEssentials(modOn) {
     if (!initialSpawn || !modOn("welcome")) return;
     // a short wait so the message shows once the world has loaded on the player's screen
     system.runTimeout(() => {
-      try { if (player.isValid) player.sendMessage(welcomeText()); } catch {}
+      try { if (player.isValid) player.sendMessage(tagged(welcomeText())); } catch {}
     }, 40);
   });
 
@@ -235,6 +238,7 @@ export function startEssentials(modOn) {
           if (rows.length >= MAX_ROWS) return fail(`The welcome message can have at most ${MAX_ROWS} extra rows. Remove one first.`);
           rows.push(arg);
           system.run(() => saveRows(rows));
+          audit(origin.sourceEntity ?? origin.initiator, "added a welcome row", "", arg);
           return ok(`Row ${rows.length} added. Players who join will see:\n${welcomeText(serverName(), rows)}`);
         }
         if (act === "remove") {
@@ -244,6 +248,7 @@ export function startEssentials(modOn) {
           if (!(n >= 1 && n <= rows.length)) return fail(`Pick a row from 1 to ${rows.length}: /zc:welcome remove <row>. See the rows with /zc:welcome list`);
           const [gone] = rows.splice(n - 1, 1);
           system.run(() => saveRows(rows));
+          audit(origin.sourceEntity ?? origin.initiator, "removed a welcome row", "", gone);
           return ok(`Row ${n} removed (${colorRow(gone)}§r).`);
         }
         // "name <server>", or the old form /zc:welcome "<server name>"
@@ -251,6 +256,7 @@ export function startEssentials(modOn) {
         if (!v) return fail('Write the server name in quotes: /zc:welcome name "<server name>"');
         if (v.length > 48) return fail("The server name can be at most 48 characters.");
         system.run(() => { try { world.setDynamicProperty(SERVER_NAME_KEY, v); } catch {} });
+        audit(origin.sourceEntity ?? origin.initiator, "set the welcome server name", "", v);
         return ok(`Server name set. Players who join will see:\n${welcomeText(v)}`);
       }
     );
