@@ -1,9 +1,9 @@
-# Essentials 2.7.0
+# Essentials 2.8.0
 
 General server add-on: an activity logger with an in-game viewer, a chest scanner, a TPS monitor, InvSee and EnderSee, anti-dupe, double doors, a join welcome message, sitting on stairs, slabs and carpets, an anticheat and an item limiter. Formerly **ZephyCube Log**; logging originally created by iHarvs (@iharvs). Logs are stored in the world, one set per day. Needs Minecraft 1.26.30 or newer (since 1.9.0, for InvSee) and the Essentials resource pack.
 
 ## Features (modules)
-`/zc:essentials` opens a menu of categories (Logging, Staff tools, Quality of life, Anti-dupe, Anticheat); pick one to get a switch per module in it (from the console it lists them); `/zc:essentials <module> on|off` also works (the old name `/zc:logmodules` still works too). Saved in the world. Turning a module off stops new lines of that kind; saved lines stay readable.
+`/zc:modules Essentials` opens a menu of categories (Logging, Staff tools, Quality of life, Anti-dupe, Anticheat); pick one to get a switch per module in it (from the console it lists them); `/zc:modules Essentials <module> on|off` also works. Since 2.8.0 there is no `/zc:essentials` or `/zc:logmodules`: everything goes through `/zc:modules`. Saved in the world. Turning a module off stops new lines of that kind; saved lines stay readable.
 
 | Module | What it logs / does |
 | --- | --- |
@@ -24,7 +24,7 @@ General server add-on: an activity logger with an in-game viewer, a chest scanne
 | Sit (`sit`) | right-click stairs, a bottom slab or a carpet with an empty hand to sit on it; sneak to stand up. Stairs turn you to face away from the high step. One player per seat; the block above has to be free. The seat goes away when you stand up, when the block is broken or changed, or when the module is turned off (everyone sitting stands up) |
 
 ## Anti-dupe (modules)
-Merged from DupeGuard 1.5.0 and Anti Dupe Bundle by GoodmorningDat, rewritten for this pack. They replace the old "possible dupe" and "impossible stack" hints: dupes are now blocked. All are off by default except `disable_bundles`; turn the others on in `/zc:essentials`. Everything they block is logged in the DUPE category of the viewer (the "Anti-dupe" filter) and sent to operators and `zc_logs` players.
+Merged from DupeGuard 1.5.0 and Anti Dupe Bundle by GoodmorningDat, rewritten for this pack. They replace the old "possible dupe" and "impossible stack" hints: dupes are now blocked. All are off by default except `disable_bundles`; turn the others on in `/zc:modules Essentials`. Everything they block is logged in the DUPE category of the viewer (the "Anti-dupe" filter) and sent to operators and `zc_logs` players.
 
 | Module | Default | What it does |
 | --- | --- | --- |
@@ -67,7 +67,6 @@ Written for Essentials (the idea came from the add-on "Item Limiter" by Cennac, 
 | --- | --- | --- |
 | `/zc:logs` | operators, or players with the `zc_logs` tag | Open the viewer (pick a day, filter Player/Blocks/Entity/Items/Redstone/Dupe/Anticheat/Staff, search) |
 | `/zc:tps` | operators | Show server TPS |
-| `/zc:essentials [module] [on\|off]` | operators | Open the modules menu (categories, then switches), or turn one module on or off (old name `/zc:logmodules` also works) |
 | `/zc:welcome` | operators | Open the welcome message editor (from the console: show the message) |
 | `/zc:welcome name "<server name>"` | operators | Change the server name in the welcome message |
 | `/zc:welcome add "<text>"` | operators | Add a row at the end of the welcome message |
@@ -78,7 +77,7 @@ Written for Essentials (the idea came from the add-on "Item Limiter" by Cennac, 
 | `/zc:anticheat` | operators | Anticheat settings (from the console: settings and violation points) |
 | `/zc:itemlimit` | operators, `zc:itemlimit` | Item limits menu; `list`, `set <item> <max>`, `remove <item>`, `reset <item>`, `resetall` |
 | `/zc:perms [player]` | operators | Permissions menu for all the installed add-ons: pick a player, then switch each permission tag on or off (from the console it lists who has what) |
-| `/zc:modules` | operators | Modules menu of every installed add-on: pick an add-on, then a category (from the console it lists the add-ons and their commands) |
+| `/zc:modules [addon] [module] [on\|off]` | operators | Modules of every installed add-on: with no arguments a menu (pick an add-on, then a category); `<addon>` opens that add-on's menu (from the console: lists its modules); `<addon> <module> on\|off` turns one module on or off |
 
 ## Items
 | Item | Use |
@@ -116,16 +115,19 @@ What the add-ons announce today:
 | Can hit and be hit on PvE days | `zc:pvpday_bypass` | none | Combatlog |
 
 ## All modules menu (`/zc:modules`)
-Lists every installed add-on that has a modules menu (Essentials, Border, Clearlag, Harvest, Combatlog); pick one to open its menu. Each add-on's own command (`/zc:essentials`, `/zc:bordermodules`, `/zc:lagmodules`, `/zc:harvest`, `/zc:combatmodules`) still opens it directly.
+Lists every installed add-on that has a modules menu (Essentials, Border, Clearlag, Harvest, Combatlog); pick one to open its menu. `/zc:modules <addon>` opens one directly and `/zc:modules <addon> <module> on|off` switches one module (for example `/zc:modules Border wall off`). The add-on name is not case sensitive, a unique start of it is enough, and the old names work (`lag`, `ores`, `combat`, `log`). From the console the add-on answers in the server console.
+
+While Essentials is installed, each add-on's own modules command (`/zc:bordermodules`, `/zc:lagmodules`, `/zc:harvest` and `/zc:oresmodules`, `/zc:combatmodules`) is switched off and answers with the `/zc:modules` command to use instead. Without Essentials those commands work as before. (Bedrock registers commands at startup, before the packs can hear each other, so the command still shows up in the list but refuses.)
 
 ## Add-on registry (for add-on makers)
 Each pack runs on its own and cannot read another pack's world properties, so the add-ons talk through script events in the `zc` namespace (shared file `scripts/registry.js`):
 
 | Event | Message | Meaning |
 | --- | --- | --- |
-| `zc:registry_hello` | `{"addon":"Border","perms":[{"tag":"zc:border_bypass","label":"Border bypass: can cross the world border","bit":8}],"modules":"zc:bordermodules"}` | An add-on says which permission tags it reads (`bit` is optional) and which command opens its modules menu (optional). Sent when the world loads and on every request. |
+| `zc:registry_hello` | `{"addon":"Border","perms":[{"tag":"zc:border_bypass","label":"Border bypass: can cross the world border","bit":8}],"modules":"zc:bordermodules"}` | An add-on says which permission tags it reads (`bit` is optional) and which command opens its modules menu (optional). Optional `"menu":true` (it has a modules menu) and `"hub":true` (it has `/zc:modules`; the other add-ons then switch their own modules commands off). Sent when the world loads and on every request. |
 | `zc:registry_request` | empty | Asks every add-on to send its hello again. Essentials sends it when the world loads, so the load order does not matter. |
 | `zc:modules_open` | `{"addon":"Border","player":"<player id>"}` | Asks that add-on to open its modules menu for that player (operators only). |
+| `zc:modules_set` | `{"addon":"Border","module":"wall","state":"off","player":"<player id>"}` | Asks that add-on to turn a module on or off (`state` empty: say its state; `module` empty: list them). It answers the player in chat, or the server console without `player` (operators only). |
 | `zc:audit` | `Steve\|[Border] set the border\|Overworld\|radius 5000` | A staff action (player, action, target, detail). Essentials logs it as a STAFF line. The add-ons send it through `audit()` in `registry.js`. |
 
 Another add-on can show up in `/zc:perms` and `/zc:modules` by sending the hello (at most 32 permissions, 2048 characters) and answering the request.

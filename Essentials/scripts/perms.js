@@ -9,11 +9,15 @@
 // AdminTools bitmask tag zc:p.<hex>; a pack announces that bit number, so a permission given there shows as on
 // here too. Turning one off here removes the plain tag and clears its bit in zc:p.<hex>.
 //
-// /zc:modules: one menu that lists every installed add-on that has a modules menu; picking one opens that menu.
+// /zc:modules [addon] [module] [on|off]: one menu that lists every installed add-on that has a modules menu; picking one
+// opens that menu. /zc:modules <addon> opens that add-on's menu directly (from the console: lists its modules);
+// /zc:modules <addon> <module> on|off turns one module on or off. Because this command exists, the add-ons' own modules
+// commands (/zc:bordermodules, /zc:lagmodules, /zc:harvest, /zc:combatmodules) are switched off while Essentials is
+// installed, and Essentials has no modules command of its own.
 import * as mc from "@minecraft/server";
 import { ActionFormData, ModalFormData } from "@minecraft/server-ui";
 import { showForm } from "./modules.js";
-import { addons, announcePerms, requestHello, openModules, audit } from "./registry.js";
+import { addons, announcePerms, announceHub, requestHello, openModules, setModule, audit } from "./registry.js";
 import { tagged } from "./style.js";
 
 const { world, system } = mc;
@@ -28,6 +32,8 @@ announcePerms("Essentials", [
   { tag: "zc:itemlimit", label: "Item limiter: manage item limits (/zc:itemlimit)" },
   { tag: "zc:itemlimit_bypass", label: "Item limiter bypass: items this player holds are never limited or counted" },
 ]);
+// this pack has /zc:modules: the other packs switch their own modules commands off
+announceHub("Essentials");
 // ask the packs that loaded before this one to announce again
 requestHello();
 
@@ -106,11 +112,24 @@ async function pickPlayer(staff) {
   if (target?.isValid) await editPlayer(staff, target);
 }
 
+const withMenu = () => addonList().filter((a) => a.menu);
+// old and short names people type for an add-on
+const ALIASES = { log: "Essentials", logs: "Essentials", ores: "Harvest", lag: "Clearlag", antilag: "Clearlag", combat: "Combatlog", anticombat: "Combatlog" };
+function findAddon(name) {
+  const n = String(name).toLowerCase().replace(/^\/?(zc:)?/, "").replace(/modules$/, "");
+  const list = withMenu();
+  const exact = list.find((a) => a.addon.toLowerCase() === n || a.addon.toLowerCase().replace(/\s+/g, "") === n);
+  if (exact) return exact;
+  if (ALIASES[n]) return list.find((a) => a.addon === ALIASES[n]);
+  const pre = list.filter((a) => a.addon.toLowerCase().startsWith(n));
+  return pre.length === 1 ? pre[0] : undefined;
+}
+
 async function modulesHub(player) {
-  const list = addonList().filter((a) => a.modules);
+  const list = withMenu();
   if (!list.length) { try { player.sendMessage(tagged("No add-on has a modules menu.")); } catch { } return; }
   const form = new ActionFormData().title("Modules").body("Pick an add-on.");
-  for (const a of list) form.button(`${a.addon}\n§8/${a.modules}`);
+  for (const a of list) form.button(`${a.addon}\n§8/zc:modules ${a.addon}`);
   const r = await showForm(player, form);
   if (!r || r.canceled || r.selection === undefined || !list[r.selection]) return;
   openModules(list[r.selection].addon, player);
@@ -143,18 +162,35 @@ export function registerPerms(init) {
   init.customCommandRegistry.registerCommand(
     {
       name: "zc:modules",
-      description: "Modules menu of every add-on: pick an add-on, then a category",
+      description: "Modules of every add-on: menu, or <addon> [<module> on|off]",
       permissionLevel: mc.CommandPermissionLevel.GameDirectors,
       cheatsRequired: false,
+      optionalParameters: [
+        { name: "addon", type: mc.CustomCommandParamType.String },
+        { name: "module", type: mc.CustomCommandParamType.String },
+        { name: "state", type: mc.CustomCommandParamType.String },
+      ],
     },
-    (origin) => {
+    (origin, addon, mod, state) => {
       const src = origin.sourceEntity;
-      if (src?.typeId !== "minecraft:player") {
-        const text = addonList().filter((a) => a.modules).map((a) => `${a.addon}: /${a.modules}`).join("\n");
-        return { status: mc.CustomCommandStatus.Success, message: text || "No add-on has a modules menu." };
+      const isPlayer = src?.typeId === "minecraft:player";
+      if (addon === undefined || addon === null || addon === "") {
+        if (!isPlayer) {
+          const text = withMenu().map((a) => `${a.addon}: /zc:modules ${a.addon} [<module> on|off]`).join("\n");
+          return { status: mc.CustomCommandStatus.Success, message: text || "No add-on has a modules menu." };
+        }
+        system.run(() => { modulesHub(src).catch(() => { }); });
+        return { status: mc.CustomCommandStatus.Success, message: "Close the chat to open the modules menu." };
       }
-      system.run(() => { modulesHub(src).catch(() => { }); });
-      return { status: mc.CustomCommandStatus.Success, message: "Close the chat to open the modules menu." };
+      const a = findAddon(addon);
+      if (!a) return { status: mc.CustomCommandStatus.Failure, message: `No add-on "${addon}". Add-ons: ${withMenu().map((x) => x.addon).join(", ") || "none"}` };
+      if ((mod === undefined || mod === null || mod === "") && isPlayer) {
+        openModules(a.addon, src);
+        return { status: mc.CustomCommandStatus.Success, message: `Close the chat to open the ${a.addon} modules menu.` };
+      }
+      // the add-on answers itself: in chat for a player, in the server console otherwise
+      setModule(a.addon, mod ?? "", state ?? "", isPlayer ? src : undefined);
+      return { status: mc.CustomCommandStatus.Success, message: isPlayer ? "" : `Sent to ${a.addon}; its answer is in the console.` };
     }
   );
 }
