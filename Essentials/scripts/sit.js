@@ -1,5 +1,5 @@
 // Sit: a player who right-clicks stairs, a bottom slab or a carpet with an empty hand sits down on it.
-// Sneak to stand up. Written for Essentials; the module is "sit" in /zc:essentials.
+// Sneak to stand up. Written for Essentials; the module is "sit" in /zc:modules Essentials.
 // How it works: an invisible seat entity (zc:seat, no model, not saved with the world) is spawned on the block and the
 // player is put on it. Every half second each seat is checked, and removed once nobody sits on it, the block under it
 // is gone or changed, the block above it is no longer free, or the module is turned off.

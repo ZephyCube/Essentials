@@ -14,9 +14,10 @@ import { startAnticheat, ANTICHEAT_MODULES } from "./anticheat.js";
 
 const { world, system } = mc;
 
-// Modules (/zc:essentials opens a menu: page 1 lists the categories, page 2 the switches of one category;
-// /zc:essentials <module> off also works; /zc:logmodules is the old name and still works).
-const modOn = defineModules("zclog", ["zc:essentials", "zc:logmodules"], "Essentials", [
+// Modules (/zc:modules Essentials opens a menu: page 1 lists the categories, page 2 the switches of one category;
+// /zc:modules Essentials <module> off also works). Since 2.8.0 there is no /zc:essentials or /zc:logmodules: the
+// central /zc:modules (perms.js) does it, and the other add-ons switch their own modules commands off for it.
+const modOn = defineModules("zclog", [], "Essentials", [
   { key: "player", category: "Logging", name: "Player events", label: "player events: join/leave, spawn, deaths, dimension, gamemode, emotes, effects, lag lines" },
   { key: "blocks", category: "Logging", name: "Block events", label: "block break, place, interact and explosions" },
   { key: "entities", category: "Logging", name: "Entity events", label: "entity interact, hurt, death, projectiles, taming, mob farm notes" },
@@ -58,13 +59,13 @@ function isInvseeStaff(p, tag = "zc:invsee") {
   } catch { return false; }
 }
 globalThis.__zcInvseeGate = (p) => {
-  if (!modOn("invsee")) return "InvSee is turned off. Turn it on with /zc:essentials invsee on";
+  if (!modOn("invsee")) return "InvSee is turned off. Turn it on with /zc:modules Essentials invsee on";
   if (p?.typeId === "minecraft:player" && !isInvseeStaff(p)) return "Only staff can use InvSee.";
   return undefined;
 };
 // EnderSee (endersee.js): same staff rule, its own switch and tag; every change is a STAFF line in the log
 startEnderSee(
-  p => (!modOn("endersee") ? "EnderSee is turned off. Turn it on with /zc:essentials endersee on"
+  p => (!modOn("endersee") ? "EnderSee is turned off. Turn it on with /zc:modules Essentials endersee on"
     : p?.typeId === "minecraft:player" && !isInvseeStaff(p, "zc:endersee") ? "Only staff can use EnderSee." : undefined),
   (staff, action, target, detail) => emit("staff_audit", { player: staff, action: `${action} ${target}`, detail })
 );

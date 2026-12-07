@@ -1,4 +1,4 @@
-// Essentials extras: double doors and the join welcome message. Each is a module in /zc:essentials.
+// Essentials extras: double doors and the join welcome message. Each is a module in /zc:modules Essentials.
 //   doors:   opening or closing one half of a double door also opens or closes the other half
 //            (wooden doors only; iron doors stay redstone-only). Sneak while clicking to move one half alone.
 //   welcome: a player who joins gets "[!] Welcome to <server> server, enjoy your stay!" in chat, followed by any

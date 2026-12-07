@@ -369,7 +369,7 @@ export function startItemLimit(on) {
         case "menu":
           if (!isPlayer) return ok(listText());
           system.run(() => { openMenu(src).catch(() => { }); });
-          return ok(on("item_limiter") ? "Close the chat to open the item limits." : "Close the chat to open the item limits. The item_limiter module is off; turn it on with /zc:essentials item_limiter on");
+          return ok(on("item_limiter") ? "Close the chat to open the item limits." : "Close the chat to open the item limits. The item_limiter module is off; turn it on with /zc:modules Essentials item_limiter on");
         case "list":
           return ok(listText());
         case "set":

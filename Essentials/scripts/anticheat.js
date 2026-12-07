@@ -1,7 +1,7 @@
 // Anticheat: movement, combat, block and item checks. Written for Essentials (the idea came from the add-on
 // "Bedrock Protect" by NexiumLabs, which is All Rights Reserved, so none of its code is used here).
 //
-// Modules (switches in /zc:essentials):
+// Modules (switches in /zc:modules Essentials):
 //   ac_movement  (off by default) speed and fly / hover; a flagged player can be put back where they last stood
 //   ac_combat    reach, clicks per second, many targets at once (kill aura), hitting what is behind you
 //   ac_blocks    breaking blocks too fast (nuker) or too far away (cancelled), placing blocks too fast
