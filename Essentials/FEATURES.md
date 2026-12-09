@@ -1,4 +1,4 @@
-# Essentials 2.9.0
+# Essentials 2.10.0
 
 General server add-on: an activity logger with an in-game viewer, a chest scanner, a TPS monitor, InvSee and EnderSee, anti-dupe, double doors, a join welcome message, sitting on stairs, slabs and carpets, an anticheat and an item limiter. Formerly **ZephyCube Log**; logging originally created by iHarvs (@iharvs). Logs are stored in the world, one set per day. Needs Minecraft 1.26.70 or newer (since 2.9.0; the craft, cursor and taming logs need its Script API) and the Essentials resource pack.
 
@@ -75,6 +75,7 @@ Written for Essentials (the idea came from the add-on "Item Limiter" by Cennac, 
 | `/zc:endersee [player]` | staff (operators, tags `admin` / `moderator` / `mod` / `zc:endersee`) | Open a player's ender chest to view and edit it (EnderSee); without a player, a menu to pick one |
 | `/zc:invsee [player]` | staff (operators, tags `admin` / `moderator` / `mod` / `zc:invsee`) | Open a player's inventory to view and edit it (InvSee); without a player, a menu to pick one |
 | `/zc:anticheat` | operators | Anticheat settings (from the console: settings and violation points) |
+| `/zc:vanish [player]` | staff, `zc:vanish` | Vanish (module `vanish`, Staff tools): hide yourself or a player, run again to show. While vanished: invisible without particles, no name tag, and players who are not staff get a fake "left the game" line (and "joined the game" when you show again). Invisible players are left off the locator bar. Armor and held items are still drawn by the game, so take them off for full cover; the game's own join line when a vanished player logs in cannot be stopped |
 | `/zc:itemlimit` | operators, `zc:itemlimit` | Item limits menu; `list`, `set <item> <max>`, `remove <item>`, `reset <item>`, `resetall` |
 | `/zc:perms [player]` | operators | Permissions menu for all the installed add-ons: pick a player, then switch each permission tag on or off (from the console it lists who has what) |
 | `/zc:modules [addon] [module] [on\|off]` | operators | Modules of every installed add-on: with no arguments a menu (pick an add-on, then a category); `<addon>` opens that add-on's menu (from the console: lists its modules); `<addon> <module> on\|off` turns one module on or off |
@@ -94,6 +95,8 @@ Written for Essentials (the idea came from the add-on "Item Limiter" by Cennac, 
 | `zc:ac_alerts` | Gets anticheat alerts in chat |
 | `zc:itemlimit` | Can manage item limits (`/zc:itemlimit`) |
 | `zc:itemlimit_bypass` | Items this player holds are never limited or counted |
+| `zc:vanish` | Can use `/zc:vanish` (the staff tags admin, moderator and mod can too) |
+| `zc:vanished` | Set while a player is vanished (kept across a relog) |
 
 ## Permissions menu (`/zc:perms`)
 Every permission tag that one of the installed add-ons reads, in one place, grouped by add-on. Essentials does not keep a list of the other add-ons' permissions: each add-on announces its own when the world loads (see "Add-on registry" below), so a new or removed add-on shows up or disappears by itself. Turning one on adds the tag; turning it off removes the tag and also clears its bit in the AdminTools bitmask tag `zc:p.<hex>` where it has one.
