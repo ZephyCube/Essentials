@@ -12,10 +12,10 @@ General server add-on: an activity logger with an in-game viewer, a chest scanne
 > [!IMPORTANT]
 > Updating from ZephyCube Log: the pack keeps the same UUIDs, so your world's pack lists and saved logs stay as they are. Delete the old `ZephyCubeLog` and `ZephyCubeLog-RP` folders before adding `Essentials` and `Essentials-RP`, because two folders with the same UUID conflict.
 
-Download `Essentials-v2.9.0-BP.mcaddon` (behavior pack) and `Essentials-v2.9.0-RP.mcaddon` (resource pack) from the Releases page and open both. Or install by hand: copy the `Essentials` folder into your world's `behavior_packs` folder and `Essentials-RP` into `resource_packs`, then add each pack's `uuid` and `version` (from its `manifest.json`) to the world's `world_behavior_packs.json` / `world_resource_packs.json`. Needs `@minecraft/server` 2.12.0 and `@minecraft/server-ui` 2.1.0.
+Download `Essentials-v2.9.0-BP.mcaddon` (behavior pack) and `Essentials-v2.9.0-RP.mcaddon` (resource pack) from the Releases page and open both. Or install by hand: copy the `Essentials` folder into your world's `behavior_packs` folder and `Essentials-RP` into `resource_packs`, then add each pack's `uuid` and `version` (from its `manifest.json`) to the world's `world_behavior_packs.json` / `world_resource_packs.json`. Needs `@minecraft/server` 2.12.0 and `@minecraft/server-ui` 2.4.0.
 
 ## Features (modules)
-`/zc:modules Essentials` opens a menu of categories (Logging, Staff tools, Quality of life, Anti-dupe, Anticheat); pick one to get a switch per module in it (from the console it lists them); `/zc:modules Essentials <module> on|off` also works. Since 2.8.0 there is no `/zc:essentials` or `/zc:logmodules`: everything goes through `/zc:modules`. Saved in the world. Turning a module off stops new lines of that kind; saved lines stay readable.
+`/zc:modules Essentials` opens a menu of categories (Logging, Staff tools, Quality of life, Anti-dupe, Anticheat); pick one to get an On and an Off button side by side for each module in it, applied as soon as you tap (from the console it lists them); `/zc:modules Essentials <module> on|off` also works. Since 2.8.0 there is no `/zc:essentials` or `/zc:logmodules`: everything goes through `/zc:modules`. Saved in the world. Turning a module off stops new lines of that kind; saved lines stay readable.
 
 | Module | What it logs / does |
 | --- | --- |

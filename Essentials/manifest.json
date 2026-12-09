@@ -4,7 +4,7 @@
     "name": "Essentials",
     "description": "Essentials: activity logs, chest scanner, TPS monitor, InvSee/EnderSee, anti-dupe, double doors, a join welcome message, sitting, an anticheat and an item limiter. Logging originally created by iHarvs (@iharvs).",
     "uuid": "569cb73e-f6bf-590f-a921-a52baa6ed69e",
-    "version": [2, 9, 0],
+    "version": [2,  9,  0],
     "min_engine_version": [1, 26, 70]
   },
   "modules": [
@@ -42,7 +42,7 @@
     },
     {
       "module_name": "@minecraft/server-ui",
-      "version": "2.1.0"
+      "version": "2.4.0"
     },
     {
       "uuid": "24bba037-30f6-545f-8843-9f86594e11e7",
