@@ -31,6 +31,7 @@ announcePerms("Essentials", [
   { tag: "zc:ac_alerts", label: "Anticheat alerts: gets a chat message when a player fails a check" },
   { tag: "zc:itemlimit", label: "Item limiter: manage item limits (/zc:itemlimit)" },
   { tag: "zc:itemlimit_bypass", label: "Item limiter bypass: items this player holds are never limited or counted" },
+  { tag: "zc:vanish", label: "Vanish: hide from players with /zc:vanish (staff tags admin/moderator/mod also allow it)" },
 ]);
 // this pack has /zc:modules: the other packs switch their own modules commands off
 announceHub("Essentials");

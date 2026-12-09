@@ -1,6 +1,6 @@
 <p align="center"><img src="logo.png" alt="Essentials" width="160"></p>
 
-# Essentials v2.9.0
+# Essentials v2.10.0
 
 General server add-on: an activity logger with an in-game viewer, a chest scanner, a TPS monitor, InvSee and EnderSee, anti-dupe, double doors, a join welcome message, sitting on stairs, slabs and carpets, an anticheat and an item limiter. Formerly **ZephyCube Log**; logging originally created by iHarvs (@iharvs). Logs are stored in the world, one set per day. Needs Minecraft 1.26.70 or newer (since 2.9.0; the craft, cursor and taming logs need its Script API) and the Essentials resource pack.
 
@@ -12,7 +12,7 @@ General server add-on: an activity logger with an in-game viewer, a chest scanne
 > [!IMPORTANT]
 > Updating from ZephyCube Log: the pack keeps the same UUIDs, so your world's pack lists and saved logs stay as they are. Delete the old `ZephyCubeLog` and `ZephyCubeLog-RP` folders before adding `Essentials` and `Essentials-RP`, because two folders with the same UUID conflict.
 
-Download `Essentials-v2.9.0-BP.mcaddon` (behavior pack) and `Essentials-v2.9.0-RP.mcaddon` (resource pack) from the Releases page and open both. Or install by hand: copy the `Essentials` folder into your world's `behavior_packs` folder and `Essentials-RP` into `resource_packs`, then add each pack's `uuid` and `version` (from its `manifest.json`) to the world's `world_behavior_packs.json` / `world_resource_packs.json`. Needs `@minecraft/server` 2.12.0 and `@minecraft/server-ui` 2.4.0.
+Download `Essentials-v2.10.0-BP.mcaddon` (behavior pack) and `Essentials-v2.10.0-RP.mcaddon` (resource pack) from the Releases page and open both. Or install by hand: copy the `Essentials` folder into your world's `behavior_packs` folder and `Essentials-RP` into `resource_packs`, then add each pack's `uuid` and `version` (from its `manifest.json`) to the world's `world_behavior_packs.json` / `world_resource_packs.json`. Needs `@minecraft/server` 2.12.0 and `@minecraft/server-ui` 2.4.0.
 
 ## Features (modules)
 `/zc:modules Essentials` opens a menu of categories (Logging, Staff tools, Quality of life, Anti-dupe, Anticheat); pick one to get an On and an Off button side by side for each module in it, applied as soon as you tap (from the console it lists them); `/zc:modules Essentials <module> on|off` also works. Since 2.8.0 there is no `/zc:essentials` or `/zc:logmodules`: everything goes through `/zc:modules`. Saved in the world. Turning a module off stops new lines of that kind; saved lines stay readable.
@@ -87,6 +87,7 @@ Written for Essentials (the idea came from the add-on "Item Limiter" by Cennac, 
 | `/zc:endersee [player]` | staff (operators, tags `admin` / `moderator` / `mod` / `zc:endersee`) | Open a player's ender chest to view and edit it (EnderSee); without a player, a menu to pick one |
 | `/zc:invsee [player]` | staff (operators, tags `admin` / `moderator` / `mod` / `zc:invsee`) | Open a player's inventory to view and edit it (InvSee); without a player, a menu to pick one |
 | `/zc:anticheat` | operators | Anticheat settings (from the console: settings and violation points) |
+| `/zc:vanish [player]` | staff, `zc:vanish` | Vanish (module `vanish`, Staff tools): hide yourself or a player, run again to show. While vanished: invisible without particles, no name tag, and players who are not staff get a fake "left the game" line (and "joined the game" when you show again). Invisible players are left off the locator bar. Armor and held items are still drawn by the game, so take them off for full cover; the game's own join line when a vanished player logs in cannot be stopped |
 | `/zc:itemlimit` | operators, `zc:itemlimit` | Item limits menu; `list`, `set <item> <max>`, `remove <item>`, `reset <item>`, `resetall` |
 | `/zc:perms [player]` | operators | Permissions menu for all the installed add-ons: pick a player, then switch each permission tag on or off (from the console it lists who has what) |
 | `/zc:modules [addon] [module] [on\|off]` | operators | Modules of every installed add-on: with no arguments a menu (pick an add-on, then a category); `<addon>` opens that add-on's menu (from the console: lists its modules); `<addon> <module> on\|off` turns one module on or off |
@@ -106,6 +107,8 @@ Written for Essentials (the idea came from the add-on "Item Limiter" by Cennac, 
 | `zc:ac_alerts` | Gets anticheat alerts in chat |
 | `zc:itemlimit` | Can manage item limits (`/zc:itemlimit`) |
 | `zc:itemlimit_bypass` | Items this player holds are never limited or counted |
+| `zc:vanish` | Can use `/zc:vanish` (the staff tags admin, moderator and mod can too) |
+| `zc:vanished` | Set while a player is vanished (kept across a relog) |
 
 ## Permissions menu (`/zc:perms`)
 Every permission tag that one of the installed add-ons reads, in one place, grouped by add-on. Essentials does not keep a list of the other add-ons' permissions: each add-on announces its own when the world loads (see "Add-on registry" below), so a new or removed add-on shows up or disappears by itself. Turning one on adds the tag; turning it off removes the tag and also clears its bit in the AdminTools bitmask tag `zc:p.<hex>` where it has one.

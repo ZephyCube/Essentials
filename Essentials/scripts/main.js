@@ -11,6 +11,7 @@ import { startEssentials, ESSENTIALS_MODULES } from "./essentials.js";
 import { startSit, SIT_MODULES } from "./sit.js";
 import { startItemLimit, ITEM_LIMIT_MODULES } from "./itemlimit.js";
 import { startAnticheat, ANTICHEAT_MODULES } from "./anticheat.js";
+import { startVanish, VANISH_MODULES } from "./vanish.js";
 
 const { world, system } = mc;
 
@@ -33,12 +34,14 @@ const modOn = defineModules("zclog", [], "Essentials", [
   ...ESSENTIALS_MODULES.map((d) => ({ ...d, category: "Quality of life" })),
   ...SIT_MODULES.map((d) => ({ ...d, category: "Quality of life" })),
   ...ITEM_LIMIT_MODULES.map((d) => ({ ...d, category: "Staff tools" })),
+  ...VANISH_MODULES.map((d) => ({ ...d, category: "Staff tools" })),
   ...ANTI_DUPE_MODULES.map((d) => ({ ...d, category: "Anti-dupe" })),
   ...ANTICHEAT_MODULES.map((d) => ({ ...d, category: "Anticheat" })),
 ]);
 startEssentials(modOn);
 startSit(modOn);
 startItemLimit(modOn);
+startVanish(modOn);
 // Operator permission only. PlayerPermissionLevel is Visitor 0, Member 1, Operator 2, Custom 3: "Custom" players are
 // not operators, so the level must equal Operator (a ">= 2" check let every Custom player in).
 function isOperator(p) {
