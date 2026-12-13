@@ -1,4 +1,4 @@
-# Essentials 2.10.1
+# Essentials 2.11.0
 
 General server add-on: an activity logger with an in-game viewer, a chest scanner, a TPS monitor, InvSee and EnderSee, anti-dupe, double doors, a join welcome message, sitting on stairs, slabs and carpets, an anticheat and an item limiter. Formerly **ZephyCube Log**; logging originally created by iHarvs (@iharvs). Logs are stored in the world, one set per day. Needs Minecraft 1.26.70 or newer (since 2.9.0; the craft, cursor and taming logs need its Script API) and the Essentials resource pack.
 
@@ -22,6 +22,7 @@ General server add-on: an activity logger with an in-game viewer, a chest scanne
 | Double doors (`doors`) | opening or closing one half of a double door also opens or closes the other half. Wooden doors only (iron doors stay redstone-only). Sneak while clicking to move one half alone |
 | Welcome message (`welcome`) | a player who joins gets `[!] Welcome to <server> server, enjoy your stay!` in chat, followed by up to 10 extra rows you add (rules, Discord link, ...). `/zc:welcome` opens an editor that shows the current message with its colors at the top, then the server name (default WhitemaneSMP), one field per row (empty a field to remove that row) and an empty field to add a row. Press Preview to see the new message with its colors, then Save or Edit again. The server name and rows can use `&` color codes, e.g. `&e` for yellow. The message has no add-on tag, just `[!]` |
 | Sit (`sit`) | right-click stairs, a bottom slab or a carpet with an empty hand to sit on it; sneak to stand up. Stairs turn you to face away from the high step. One player per seat; the block above has to be free. The seat goes away when you stand up, when the block is broken or changed, or when the module is turned off (everyone sitting stands up) |
+| Timed PvP protection (`timed_protection`) | staff protect a player from other players for a set time: `/zc:protect <player> 30m` (or `2h`, `1h30m`, `1d`, `45s`; a plain number is minutes; at most 30 days). While it lasts other players cannot hurt or kill them (melee, arrows and other projectiles, and tamed pets are blocked), and the protected player cannot hurt other players either. `/zc:protect <player> off` ends it. The time is real time saved in the world: it survives relogs and restarts and keeps running while the player is offline. The player gets a message when it starts, when they join while protected and when it ends, and carries the tag `zc:protected` meanwhile. Damage with no player behind it (lava, TNT, falling) is not blocked. Category Staff tools, on by default (nothing happens until someone is protected) |
 
 ## Anti-dupe (modules)
 Merged from DupeGuard 1.5.0 and Anti Dupe Bundle by GoodmorningDat, rewritten for this pack. They replace the old "possible dupe" and "impossible stack" hints: dupes are now blocked. All are off by default except `disable_bundles`; turn the others on in `/zc:modules Essentials`. Everything they block is logged in the DUPE category of the viewer (the "Anti-dupe" filter) and sent to operators and `zc_logs` players.
@@ -76,6 +77,7 @@ Written for Essentials (the idea came from the add-on "Item Limiter" by Cennac, 
 | `/zc:invsee [player]` | staff (operators, tags `admin` / `moderator` / `mod` / `zc:invsee`) | Open a player's inventory to view and edit it (InvSee); without a player, a menu to pick one |
 | `/zc:anticheat` | operators | Anticheat settings (from the console: settings and violation points) |
 | `/zc:vanish [player]` | staff, `zc:vanish` | Vanish (module `vanish`, Staff tools): hide yourself or a player, run again to show. While vanished: invisible without particles, no name tag, and players who are not staff get a fake "left the game" line (and "joined the game" when you show again). Invisible players are left off the locator bar. Armor and held items are still drawn by the game, so take them off for full cover; the game's own join line when a vanished player logs in cannot be stopped |
+| `/zc:protect [player] [time\|off]` | staff, `zc:protect` (checking yourself: everyone) | Timed PvP protection (module `timed_protection`, Staff tools): `<player> 30m` / `2h` / `1d` protects, `<player> off` ends it, `<player>` shows the time left; with no player it shows your own and, for staff, everyone protected |
 | `/zc:itemlimit` | operators, `zc:itemlimit` | Item limits menu; `list`, `set <item> <max>`, `remove <item>`, `reset <item>`, `resetall` |
 | `/zc:perms [player]` | operators | Permissions menu for all the installed add-ons: pick a player, then switch each permission tag on or off (from the console it lists who has what) |
 | `/zc:modules [addon] [module] [on\|off]` | operators | Modules of every installed add-on: with no arguments a menu (pick an add-on, then a category); `<addon>` opens that add-on's menu (from the console: lists its modules); `<addon> <module> on\|off` turns one module on or off |
@@ -97,6 +99,8 @@ Written for Essentials (the idea came from the add-on "Item Limiter" by Cennac, 
 | `zc:itemlimit_bypass` | Items this player holds are never limited or counted |
 | `zc:vanish` | Can use `/zc:vanish` (the staff tags admin, moderator and mod can too) |
 | `zc:vanished` | Set while a player is vanished (kept across a relog) |
+| `zc:protect` | Can give, check and remove timed PvP protection (`/zc:protect`; the staff tags admin, moderator and mod can too) |
+| `zc:protected` | Set while a player has timed PvP protection (kept across a relog) |
 
 ## Permissions menu (`/zc:perms`)
 Every permission tag that one of the installed add-ons reads, in one place, grouped by add-on. Essentials does not keep a list of the other add-ons' permissions: each add-on announces its own when the world loads (see "Add-on registry" below), so a new or removed add-on shows up or disappears by itself. Turning one on adds the tag; turning it off removes the tag and also clears its bit in the AdminTools bitmask tag `zc:p.<hex>` where it has one.
@@ -112,6 +116,7 @@ What the add-ons announce today:
 | Anticheat alerts in chat | `zc:ac_alerts` | none | Essentials |
 | Manage item limits | `zc:itemlimit` | none | Essentials |
 | Item limiter bypass | `zc:itemlimit_bypass` | none | Essentials |
+| Give and remove timed PvP protection (also allowed by the tags `admin`, `moderator`, `mod` and by operator permission) | `zc:protect` | none | Essentials |
 | Cross the world border | `zc:border_bypass` | 8 | Border |
 | Low-TPS and mob cap alerts | `zc:lag_alert` | 10 | Clearlag |
 | Never combat tagged | `zc:combat_bypass` | none | Combatlog |
@@ -136,4 +141,4 @@ Each pack runs on its own and cannot read another pack's world properties, so th
 Another add-on can show up in `/zc:perms` and `/zc:modules` by sending the hello (at most 32 permissions, 2048 characters) and answering the request.
 
 ## Storage
-World properties `zclogs:index`, `zclogs:<day>:<n>` (log pages), `zclog:modules`, `zclog:server_name` (welcome message server name), `zclog:welcome_rows` (extra welcome rows). The keys keep their old names so existing logs and settings carry over.
+World properties `zclogs:index`, `zclogs:<day>:<n>` (log pages), `zclog:modules`, `zclog:server_name` (welcome message server name), `zclog:welcome_rows` (extra welcome rows), `zclog:protected` (timed PvP protection: player id, name and end time). The keys keep their old names so existing logs and settings carry over.
