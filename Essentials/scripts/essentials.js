@@ -21,11 +21,11 @@ const { world, system } = mc;
 
 export const ESSENTIALS_MODULES = [
   { key: "doors", name: "Double doors", label: "opening one half of a double door opens the other half too (sneak to open one half)" },
-  { key: "welcome", name: "Welcome message", label: "players who join get a welcome message in chat (/zc:welcome edits the server name and extra rows)" },
+  { key: "welcome", name: "Welcome message", defaultOff: true, label: "players who join get a welcome message in chat (/zc:welcome edits the server name and extra rows)" },
 ];
 
 const SERVER_NAME_KEY = "zclog:server_name";
-const DEFAULT_SERVER_NAME = "WhitemaneSMP";
+const DEFAULT_SERVER_NAME = "Change Me";
 
 function serverName() {
   try {
@@ -78,8 +78,8 @@ function colorName(name) {
 }
 
 // The editor shows the message as players will see it, colors and all, at the top of the form. Bedrock forms
-// cannot update while you type, so after Save a preview screen shows the new message with its colors:
-// "Save" keeps it, "Edit again" goes back to the editor with what you typed, closing the screen saves nothing.
+// cannot update while you type, so "Update" reopens the editor with the preview refreshed. Turning "Keep editing"
+// off shows a final preview: "Save" keeps it, "Edit again" goes back, closing the screen saves nothing.
 async function openWelcomeEditor(player, draft) {
   const savedName = serverName();
   const name = draft?.name ?? savedName;
@@ -89,13 +89,18 @@ async function openWelcomeEditor(player, draft) {
   form.textField("Server name\n§7& color codes work here and in rows, e.g. &a green, &l bold", "server name", { defaultValue: name });
   rows.forEach((r, i) => form.textField(`Row ${i + 1}§7 (empty it to remove the row)`, "text", { defaultValue: r }));
   if (rows.length < MAX_ROWS) form.textField("Add a row§7 (& color codes work, e.g. &e yellow)", "text");
-  form.submitButton("Preview");
+  form.toggle("Keep editing§7 (on: the preview above refreshes after you press Update; off: go to Save)", { defaultValue: true });
+  form.submitButton("Update");
   const r = await showForm(player, form);
   if (!r || r.canceled || !r.formValues) return;
   // labels have no value; the text fields are the strings, in order
+  const keepEditing = r.formValues.filter((v) => typeof v === "boolean").pop() !== false;
   const vals = r.formValues.filter((v) => typeof v === "string").map((v) => cleanRow(v));
   const newName = vals[0]?.slice(0, 48) || name;
   const newRows = vals.slice(1).filter((v) => v).slice(0, MAX_ROWS);
+
+  // Bedrock forms cannot change while they are open, so the editor reopens with the preview refreshed
+  if (keepEditing) return openWelcomeEditor(player, { name: newName, rows: newRows });
 
   const preview = new MessageFormData()
     .title("Welcome message preview")

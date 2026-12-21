@@ -16,6 +16,7 @@ import * as mc from "@minecraft/server";
 import { ModalFormData } from "@minecraft/server-ui";
 import { showForm } from "./modules.js";
 import { tagged } from "./style.js";
+import { hasPermTag } from "./permbits.js";
 import { audit } from "./registry.js";
 
 const { world, system } = mc;
@@ -84,7 +85,7 @@ function gameMode(p) {
 function exempt(p) {
   try {
     if (!p?.isValid) return true;
-    if (p.hasTag("zc:ac_bypass")) return true;
+    if (hasPermTag(p, "zc:ac_bypass")) return true;
     const gm = gameMode(p);
     if (gm === "creative" || gm === "spectator") return true;
     return settings.opsBypass && isOperator(p);
@@ -121,7 +122,7 @@ export function startAnticheat(on, report, isStaff) {
       report(text, { player: p.name, check, location: fl(p.location), dimension: p.dimension.id });
       if (settings.alerts) {
         for (const s of world.getAllPlayers()) {
-          try { if (s.id !== p.id && (isStaff(s) || s.hasTag("zc:ac_alerts"))) s.sendMessage(tagged(`§cAnticheat: §f${text}`)); } catch { }
+          try { if (s.id !== p.id && (isStaff(s) || hasPermTag(s, "zc:ac_alerts"))) s.sendMessage(tagged(`§cAnticheat: §f${text}`)); } catch { }
         }
       }
     }

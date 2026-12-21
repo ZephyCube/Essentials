@@ -22,6 +22,7 @@ import * as mc from "@minecraft/server";
 import { ActionFormData, ModalFormData } from "@minecraft/server-ui";
 import { showForm } from "./modules.js";
 import { tagged } from "./style.js";
+import { hasPermTag } from "./permbits.js";
 import { audit } from "./registry.js";
 
 const { world, system } = mc;
@@ -63,7 +64,7 @@ function gameMode(p) {
 }
 function checked(p) {
   try {
-    if (!p?.isValid || p.hasTag(BYPASS)) return false;
+    if (!p?.isValid || hasPermTag(p, BYPASS)) return false;
     const gm = gameMode(p);
     return gm !== "creative" && gm !== "spectator";
   } catch { return false; }
@@ -76,7 +77,7 @@ function isOperator(p) {
   } catch { }
   return false;
 }
-const canManage = (p) => { try { return p.hasTag(MANAGE) || isOperator(p); } catch { return false; } };
+const canManage = (p) => { try { return hasPermTag(p, MANAGE) || isOperator(p); } catch { return false; } };
 
 // ---- marks -----------------------------------------------------------------------------------------------------
 const stackable = (item) => { try { return item.maxAmount > 1; } catch { return false; } };

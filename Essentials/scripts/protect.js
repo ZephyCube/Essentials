@@ -12,6 +12,7 @@
 // Not blocked: damage with no attacker behind it (lava, TNT, fall damage the other player caused, ...).
 import * as mc from "@minecraft/server";
 import { tagged } from "./style.js";
+import { hasPermTag } from "./permbits.js";
 import { audit } from "./registry.js";
 
 const { world, system } = mc;
@@ -40,7 +41,7 @@ function isOperator(p) {
   try { const l = p.playerPermissionLevel; return l === (mc.PlayerPermissionLevel?.Operator ?? 2) || l === "Operator"; } catch { return false; }
 }
 function mayProtect(p) {
-  try { return ["admin", "moderator", "mod", "zc:protect"].some((t) => p.hasTag(t)) || isOperator(p); } catch { return false; }
+  try { return (["admin", "moderator", "mod"].some((t) => p.hasTag(t)) || hasPermTag(p, "zc:protect")) || isOperator(p); } catch { return false; }
 }
 
 // "30m", "2h", "1h30m", "1d12h", "45s", "90" (minutes). Returns ms, or undefined when it cannot be read.

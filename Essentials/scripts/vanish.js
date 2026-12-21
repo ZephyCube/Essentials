@@ -8,6 +8,7 @@
 // The tag zc:vanished stays on the player, so vanish survives a relog. Every change is a staff action (audit).
 import * as mc from "@minecraft/server";
 import { tagged } from "./style.js";
+import { hasPermTag } from "./permbits.js";
 import { audit } from "./registry.js";
 
 const { world, system } = mc;
@@ -23,7 +24,7 @@ function isOperator(p) {
   try { const l = p.playerPermissionLevel; return l === (mc.PlayerPermissionLevel?.Operator ?? 2) || l === "Operator"; } catch { return false; }
 }
 export function mayVanish(p) {
-  try { return ["admin", "moderator", "mod", "zc:vanish"].some((t) => p.hasTag(t)) || isOperator(p); } catch { return false; }
+  try { return (["admin", "moderator", "mod"].some((t) => p.hasTag(t)) || hasPermTag(p, "zc:vanish")) || isOperator(p); } catch { return false; }
 }
 const isVanished = (p) => { try { return p.hasTag(TAG); } catch { return false; } };
 
