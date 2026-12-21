@@ -5,9 +5,10 @@
 // registry (registry.js, script event zc:registry_hello) when the world loads, and the menu is built from what was
 // announced. An add-on that is not installed announces nothing, so its permissions are not shown.
 //
-// Each permission is a plain tag (for example zc:border_bypass). Some of them can also be granted by the
-// AdminTools bitmask tag zc:p.<hex>; a pack announces that bit number, so a permission given there shows as on
-// here too. Turning one off here removes the plain tag and clears its bit in zc:p.<hex>.
+// Players can only carry a limited number of tags, so Essentials' own permissions are stored as bits in the one
+// bitmask tag zc:p.<hex> (see permbits.js); saving here moves an old plain tag (zc:invsee, ...) into the bitmask. Other
+// packs' permissions are plain tags (for example zc:border_bypass); if a pack announces a bit, a permission given in
+// zc:p.<hex> shows as on here too. Turning one off here removes the plain tag and clears its bit.
 //
 // /zc:modules [addon] [module] [on|off]: one menu that lists every installed add-on that has a modules menu; picking one
 // opens that menu. /zc:modules <addon> opens that add-on's menu directly (from the console: lists its modules);
@@ -19,20 +20,21 @@ import { ActionFormData, ModalFormData } from "@minecraft/server-ui";
 import { showForm } from "./modules.js";
 import { addons, announcePerms, announceHub, requestHello, openModules, setModule, audit } from "./registry.js";
 import { tagged } from "./style.js";
+import { PERM_BITS, maskOf, writeMask } from "./permbits.js";
 
 const { world, system } = mc;
 
 // Essentials' own permissions, announced like every other pack's
 announcePerms("Essentials", [
-  { tag: "zc_logs", label: "Logs: open the viewer and chest scanner" },
-  { tag: "zc:endersee", label: "EnderSee: view and edit players' ender chests (staff tags admin/moderator/mod also allow it)" },
-  { tag: "zc:invsee", label: "InvSee: view and edit players' inventories (staff tags admin/moderator/mod also allow it)" },
-  { tag: "zc:ac_bypass", label: "Anticheat bypass: never checked by the anticheat" },
-  { tag: "zc:ac_alerts", label: "Anticheat alerts: gets a chat message when a player fails a check" },
-  { tag: "zc:itemlimit", label: "Item limiter: manage item limits (/zc:itemlimit)" },
-  { tag: "zc:itemlimit_bypass", label: "Item limiter bypass: items this player holds are never limited or counted" },
-  { tag: "zc:vanish", label: "Vanish: hide from players with /zc:vanish (staff tags admin/moderator/mod also allow it)" },
-  { tag: "zc:protect", label: "Timed PvP protection: give, check and remove it with /zc:protect (staff tags admin/moderator/mod also allow it)" },
+  { tag: "zc_logs", bit: PERM_BITS["zc_logs"], label: "Logs: open the viewer and chest scanner" },
+  { tag: "zc:endersee", bit: PERM_BITS["zc:endersee"], label: "EnderSee: view and edit players' ender chests (staff tags admin/moderator/mod also allow it)" },
+  { tag: "zc:invsee", bit: PERM_BITS["zc:invsee"], label: "InvSee: view and edit players' inventories (staff tags admin/moderator/mod also allow it)" },
+  { tag: "zc:ac_bypass", bit: PERM_BITS["zc:ac_bypass"], label: "Anticheat bypass: never checked by the anticheat" },
+  { tag: "zc:ac_alerts", bit: PERM_BITS["zc:ac_alerts"], label: "Anticheat alerts: gets a chat message when a player fails a check" },
+  { tag: "zc:itemlimit", bit: PERM_BITS["zc:itemlimit"], label: "Item limiter: manage item limits (/zc:itemlimit)" },
+  { tag: "zc:itemlimit_bypass", bit: PERM_BITS["zc:itemlimit_bypass"], label: "Item limiter bypass: items this player holds are never limited or counted" },
+  { tag: "zc:vanish", bit: PERM_BITS["zc:vanish"], label: "Vanish: hide from players with /zc:vanish (staff tags admin/moderator/mod also allow it)" },
+  { tag: "zc:protect", bit: PERM_BITS["zc:protect"], label: "Timed PvP protection: give, check and remove it with /zc:protect (staff tags admin/moderator/mod also allow it)" },
 ]);
 // this pack has /zc:modules: the other packs switch their own modules commands off
 announceHub("Essentials");
@@ -54,28 +56,22 @@ export function allPerms() {
   return out;
 }
 
-function maskTag(player) {
-  try { return player.getTags().find((t) => t.startsWith("zc:p.")); } catch { return undefined; }
-}
 export function hasPerm(player, perm) {
   try {
     if (player.hasTag(perm.tag)) return true;
     if (perm.bit === undefined) return false;
-    const t = maskTag(player);
-    return !!t && ((parseInt(t.slice(5), 16) >> perm.bit) & 1) === 1;
+    return ((maskOf(player) >> perm.bit) & 1) === 1;
   } catch { return false; }
 }
 function setPerm(player, perm, on) {
-  if (on) { player.addTag(perm.tag); return; }
-  player.removeTag(perm.tag);
+  // Essentials' own permissions are stored only as a bit in zc:p.<hex> (one tag instead of one per permission)
+  const own = PERM_BITS[perm.tag] !== undefined;
+  if (on && !own) { player.addTag(perm.tag); return; }
+  if (player.hasTag(perm.tag)) player.removeTag(perm.tag);
   if (perm.bit === undefined) return;
-  const t = maskTag(player);
-  if (!t) return;
-  const mask = parseInt(t.slice(5), 16);
-  if (!((mask >> perm.bit) & 1)) return;
-  const next = mask & ~(1 << perm.bit);
-  player.removeTag(t);
-  if (next) player.addTag(`zc:p.${next.toString(16)}`);
+  const mask = maskOf(player);
+  const next = on ? mask | (1 << perm.bit) : mask & ~(1 << perm.bit);
+  if (next !== mask) writeMask(player, next);
 }
 
 async function editPlayer(staff, target) {
@@ -84,7 +80,7 @@ async function editPlayer(staff, target) {
   let last;
   for (const p of perms) {
     if (p.addon !== last) { form.header(p.addon); last = p.addon; }
-    form.toggle(p.label, { defaultValue: hasPerm(target, p), tooltip: `${p.addon} add-on, tag ${p.tag}${p.bit !== undefined ? `, AdminTools bit ${p.bit}` : ""}` });
+    form.toggle(p.label, { defaultValue: hasPerm(target, p), tooltip: `${p.addon} add-on, ${PERM_BITS[p.tag] !== undefined ? `permission ${p.tag}, stored as bit ${p.bit}` : `tag ${p.tag}${p.bit !== undefined ? `, AdminTools bit ${p.bit}` : ""}`}` });
   }
   form.submitButton("Save");
   const r = await showForm(staff, form);

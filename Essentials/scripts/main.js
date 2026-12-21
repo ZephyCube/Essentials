@@ -1,4 +1,5 @@
 import { tagged } from "./style.js";
+import { hasPermTag } from "./permbits.js";
 import * as mc from "@minecraft/server";
 import { ActionFormData, ModalFormData } from "@minecraft/server-ui";
 import { defineModules } from "./modules.js";
@@ -60,7 +61,7 @@ function isOperator(p) {
 // Staff: operators, or the tags admin / moderator / mod, or the feature's own tag (zc:invsee / zc:endersee, set in /zc:perms).
 function isInvseeStaff(p, tag = "zc:invsee") {
   try {
-    if (["admin", "moderator", "mod", tag].some(t => p.hasTag(t))) return true;
+    if ((["admin", "moderator", "mod"].some(t => p.hasTag(t)) || hasPermTag(p, tag))) return true;
     return isOperator(p);
   } catch { return false; }
 }
@@ -534,7 +535,7 @@ system.runInterval(flushToDatabase, CONFIG.saveIntervalTicks);
 
 function canViewLogs(player) {
   try {
-    if (player.hasTag(CONFIG.viewerTag)) return true;
+    if (hasPermTag(player, CONFIG.viewerTag)) return true;
   } catch { return false; }
   return isOperator(player);
 }
