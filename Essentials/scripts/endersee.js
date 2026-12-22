@@ -16,11 +16,18 @@ const SIZE = 27;
 const sessions = new Map(); // staff id -> session
 const HAS_OPEN_EVENT = !!world.afterEvents.entityContainerOpened;
 
+// enchantments and potion type: two items that differ only in these are not the same item (a swap must be copied)
+function extras(item) {
+  let t = "";
+  try { t += (item.getComponent("minecraft:enchantable")?.getEnchantments() ?? []).map((e) => `${e.type.id}${e.level}`).sort().join(","); } catch { }
+  try { const p = item.getComponent("minecraft:potion"); if (p) t += `;${p.potionEffectType.id};${p.potionDeliveryType.id}`; } catch { }
+  return t;
+}
 function sig(item) {
   if (!item) return "";
   try {
     const dur = item.getComponent("minecraft:durability");
-    return [item.typeId, item.amount, item.nameTag ?? "", item.getLore().join("\n"), dur ? dur.damage : ""].join("|");
+    return [item.typeId, item.amount, item.nameTag ?? "", item.getLore().join("\n"), dur ? dur.damage : "", extras(item)].join("|");
   } catch { return `${item.typeId}|${item.amount}`; }
 }
 const short = (id) => String(id ?? "").replace(/^minecraft:/, "");

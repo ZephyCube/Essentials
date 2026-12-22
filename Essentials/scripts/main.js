@@ -28,7 +28,6 @@ const modOn = defineModules("zclog", [], "Essentials", [
   { key: "redstone", category: "Logging", name: "Redstone events", label: "levers, buttons, pistons, pressure plates, tripwires, target blocks" },
   { key: "staff_audit", category: "Logging", name: "Staff actions", label: "staff actions: settings and commands of every ZephyCube add-on, and AdminTools (zc:audit)" },
   { key: "movement", category: "Logging", name: "Movement samples", label: "throttled movement samples" },
-  { key: "chat", category: "Logging", name: "Chat messages", label: "chat messages" },
   { key: "console", category: "Logging", name: "Copy to ContentLog file", label: "copy of every log line to the server console / ContentLog file" },
   { key: "scanner", category: "Logging", name: "Chest scanner", label: "chest scanner item (right-click a container to see its history)" },
   { key: "endersee", category: "Staff tools", name: "EnderSee", label: "staff open an online player's ender chest to view and edit it (/zc:endersee); every change is logged as a staff action" },
@@ -181,7 +180,6 @@ const CONFIG = {
   farmWindowSec: 60,
   farmRadius: 24,
   farmExpireMin: 15,
-  logChat: true,            // chat messages (needs the chatSend event; skipped with a log line if the server does not offer it)
   logDeathInventory: true,   // list everything a player carried at the moment they died
 };
 
@@ -1330,12 +1328,6 @@ if (CONFIG.logTame) {
       location: e.entity?.location,
       dimension: e.entity?.dimension?.id
     });
-  });
-}
-
-if (CONFIG.logChat) {
-  subscribe("chatSend", world.afterEvents?.chatSend, e => {
-    emit("chat", { player: playerName(e.sender), message: String(e.message ?? "").replace(/§./g, "").slice(0, 300) });
   });
 }
 
