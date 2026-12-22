@@ -276,11 +276,14 @@ export function startAntiDupe(on, report) {
           if (b?.typeId !== "minecraft:portal") continue;
           const st = e.getComponent("minecraft:item")?.itemStack;
           if (!st) continue;
-          const left = p.getComponent("minecraft:inventory")?.container?.addItem(st);
-          if (left) e.dimension.spawnItem(left, p.location);
+          const to = e.dimension.getPlayers({ location: e.location, closest: 1 })[0] ?? p; // the nearest one
+          const inv = to.getComponent("minecraft:inventory")?.container;
+          if (!inv) continue;
+          const left = inv.addItem(st);
+          if (left) e.dimension.spawnItem(left, to.location);
           e.remove();
-          p.sendMessage(tagged("§cItems cannot be thrown into Nether portals: it was given back to you."));
-          report(`${p.name}: ${st.amount}x ${st.typeId.replace("minecraft:", "")} thrown into a Nether portal was given back (portal dupe)`, { player: p.name, location: fl(p.location), dimension: p.dimension.id });
+          to.sendMessage(tagged("§cItems cannot be thrown into Nether portals: it was given back to you."));
+          report(`${to.name}: ${st.amount}x ${st.typeId.replace("minecraft:", "")} thrown into a Nether portal was given back (portal dupe)`, { player: to.name, location: fl(to.location), dimension: to.dimension.id });
         }
       } catch { }
     }
@@ -294,24 +297,37 @@ export function startAntiDupe(on, report) {
   // pending from before they left would otherwise be saved as confirmed first, and the check would find nothing.
   const joining = new Set();
   world.afterEvents.playerJoin.subscribe((ev) => { joining.add(ev.playerId); });
-  world.afterEvents.playerLeave.subscribe((ev) => { joining.delete(ev.playerId); pendingGain.delete(ev.playerId); committed.delete(ev.playerId); });
+  world.afterEvents.playerLeave.subscribe((ev) => {
+    joining.delete(ev.playerId); pendingGain.delete(ev.playerId); committed.delete(ev.playerId);
+    // left while the module is off: the old save would not match what they have when it is turned on again
+    if (!on("inventory_sync")) { try { world.setDynamicProperty(invKey(ev.playerId), undefined); } catch { } }
+  });
+  const WORN = ["Head", "Chest", "Legs", "Feet", "Offhand"];
+  // everything the player carries: taking armor off or holding a stack on the cursor is not a gain or a loss
   function counts(p) {
     const o = {};
+    const add = (it) => { if (it) o[it.typeId] = (o[it.typeId] ?? 0) + it.amount; };
     const inv = p.getComponent("minecraft:inventory")?.container;
-    if (inv) for (let i = 0; i < inv.size; i++) { const it = inv.getItem(i); if (it) o[it.typeId] = (o[it.typeId] ?? 0) + it.amount; }
+    if (inv) for (let i = 0; i < inv.size; i++) add(inv.getItem(i));
+    const eq = p.getComponent("minecraft:equippable");
+    for (const slot of WORN) add(eq?.getEquipment(slot));
+    add(p.getComponent("minecraft:cursor_inventory")?.item);
     return o;
+  }
+  // saved as { v: 2, c: counts }. Saves without v did not count armor, off hand or cursor and are ignored.
+  function readSaved(id) {
+    try { const s = JSON.parse(world.getDynamicProperty(invKey(id))); return s?.v === 2 ? s.c : undefined; } catch { return undefined; }
   }
   function loadCommitted(id) {
     if (committed.has(id)) return committed.get(id);
-    let o = {};
-    try { const s = world.getDynamicProperty(invKey(id)); if (typeof s === "string") o = JSON.parse(s); } catch { }
+    const o = readSaved(id) ?? {};
     committed.set(id, o);
     return o;
   }
   function commit(id, o) {
     committed.set(id, o);
     pendingGain.delete(id);
-    try { world.setDynamicProperty(invKey(id), JSON.stringify(o)); } catch { }
+    try { world.setDynamicProperty(invKey(id), JSON.stringify({ v: 2, c: o })); } catch { }
   }
   system.runInterval(() => {
     if (!on("inventory_sync")) return;
@@ -336,10 +352,9 @@ export function startAntiDupe(on, report) {
         if (p.isValid) joining.delete(p.id);
         if (!on("inventory_sync") || !p.isValid) return;
         committed.delete(p.id);
-        let s;
-        try { s = world.getDynamicProperty(invKey(p.id)); } catch { }
-        if (typeof s !== "string") return;
-        const saved = JSON.parse(s), cur = counts(p), inv = p.getComponent("minecraft:inventory")?.container;
+        const saved = readSaved(p.id);
+        if (!saved) return;
+        const cur = counts(p), inv = p.getComponent("minecraft:inventory")?.container;
         const removed = [];
         for (const id of Object.keys(cur)) {
           let extra = cur[id] - (saved[id] ?? 0);
@@ -351,6 +366,15 @@ export function startAntiDupe(on, report) {
             if (it.amount > extra) { it.amount -= extra; inv.setItem(i, it); extra = 0; }
             else { extra -= it.amount; inv.setItem(i, undefined); }
           }
+          const eq = p.getComponent("minecraft:equippable");
+          for (const slot of WORN) {
+            const it = extra > 0 ? eq?.getEquipment(slot) : undefined;
+            if (it?.typeId !== id) continue;
+            if (it.amount > extra) { it.amount -= extra; eq.setEquipment(slot, it); extra = 0; }
+            else { extra -= it.amount; eq.setEquipment(slot, undefined); }
+          }
+          const cursor = p.getComponent("minecraft:cursor_inventory");
+          if (extra > 0 && cursor?.item?.typeId === id) cursor.clear();
         }
         if (removed.length) {
           try { p.playSound("note.bass", { pitch: 0.5 }); } catch { }

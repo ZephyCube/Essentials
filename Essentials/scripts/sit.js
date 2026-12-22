@@ -1,5 +1,6 @@
 // Sit: a player who right-clicks stairs, a bottom slab or a carpet with an empty hand sits down on it.
-// Sneak to stand up. Written for Essentials; the module is "sit" in /zc:modules Essentials.
+// Sneak to stand up, back where you sat down from (so a seat seen through a fence or a gap is not a way in).
+// You have to be next to the block. Written for Essentials; the module is "sit" in /zc:modules Essentials.
 // How it works: an invisible seat entity (zc:seat, no model, not saved with the world) is spawned on the block and the
 // player is put on it. Every half second each seat is checked, and removed once nobody sits on it, the block under it
 // is gone or changed, the block above it is no longer free, or the module is turned off.
@@ -13,6 +14,8 @@ export const SIT_MODULES = [
 
 const SEAT = "zc:seat";
 const BLOCK_KEY = "zc:seat_block"; // the seat's block, saved on the seat entity: "x,y,z,typeId"
+const FROM_KEY = "zc:sit_from";    // on the player while seated: { d, at, seat } so standing up (or rejoining) returns them
+const SIT_RANGE = 2.5;             // blocks (x/z) from the player to the middle of the block; 1.5 up or down
 const DIMENSIONS = ["minecraft:overworld", "minecraft:nether", "minecraft:the_end"];
 
 function state(perm, name) {
@@ -72,6 +75,8 @@ function trySit(player, block) {
   const seat = seatOf(block);
   if (!seat || !freeAbove(block)) return;
   const { x, y, z } = block.location;
+  const from = { ...player.location };
+  if (Math.hypot(from.x - (x + 0.5), from.z - (z + 0.5)) > SIT_RANGE || Math.abs(from.y - y) > 1.5) return;
   const loc = { x: x + 0.5 + (seat.shift?.[0] ?? 0), y: y + seat.height, z: z + 0.5 + (seat.shift?.[1] ?? 0) };
   if (seatsNear(block.dimension, { x: x + 0.5, y: y + 0.5, z: z + 0.5 }).length) return; // someone already sits here
   const yaw = seat.yaw ?? player.getRotation().y;
@@ -80,6 +85,7 @@ function trySit(player, block) {
     entity = block.dimension.spawnEntity(SEAT, loc, { initialRotation: yaw });
     entity.setDynamicProperty(BLOCK_KEY, `${x},${y},${z},${block.typeId}`);
     if (!entity.getComponent("minecraft:rideable")?.addRider(player)) throw new Error("could not seat the player");
+    player.setDynamicProperty(FROM_KEY, JSON.stringify({ d: block.dimension.id, at: from, seat: loc }));
     // on stairs, turn the player to face away from the high step
     if (seat.yaw !== undefined) {
       try { player.setRotation({ x: player.getRotation().x, y: yaw }); } catch {}
@@ -113,7 +119,25 @@ function cleanSeats(all) {
   }
 }
 
+// Players who stood up (or rejoined where their seat was) go back to where they sat down from. Someone who left the seat
+// some other way (a teleport, death) is farther off and stays where they are.
+function returnStanding() {
+  for (const p of world.getAllPlayers()) {
+    try {
+      const raw = p.getDynamicProperty(FROM_KEY);
+      if (typeof raw !== "string" || isRiding(p)) continue;
+      p.setDynamicProperty(FROM_KEY, undefined);
+      const { d, at, seat } = JSON.parse(raw);
+      const l = p.location;
+      if (p.dimension.id !== d || Math.hypot(l.x - seat.x, l.y - seat.y, l.z - seat.z) > 4) continue;
+      p.teleport(at, { dimension: p.dimension });
+    } catch {}
+  }
+}
+
 export function startSit(modOn) {
+  system.runInterval(returnStanding, 4);
+  world.afterEvents.entityDie.subscribe((e) => { try { e.deadEntity.setDynamicProperty(FROM_KEY, undefined); } catch {} }, { entityTypes: ["minecraft:player"] });
   world.beforeEvents.playerInteractWithBlock.subscribe((e) => {
     if (!e.isFirstEvent || e.itemStack || !modOn("sit")) return;
     const { player, block } = e;

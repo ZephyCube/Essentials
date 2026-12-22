@@ -69,7 +69,7 @@ export function startVanish(modOn) {
   }, 40);
   // a vanished player who joins again stays hidden: no "joined" line from us (the game's own line cannot be stopped)
   world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
-    if (initialSpawn && isVanished(player) && modOn("vanish")) system.run(() => hide(player));
+    if (initialSpawn && isVanished(player)) system.run(() => (modOn("vanish") ? hide(player) : show(player)));
   });
 
   system.beforeEvents.startup.subscribe((init) => {
@@ -84,7 +84,8 @@ export function startVanish(modOn) {
       if (!modOn("vanish")) return fail("Vanish is turned off. Turn it on with /zc:modules Essentials vanish on");
       const src = origin.sourceEntity;
       const fromPlayer = src?.typeId === "minecraft:player";
-      if (fromPlayer && !mayVanish(src)) return fail("Only staff can vanish.");
+      // someone who was vanished and is no longer staff can still show themselves again
+      if (fromPlayer && !mayVanish(src) && !(isVanished(src) && !targets?.length)) return fail("Only staff can vanish.");
       const list = targets?.length ? targets : fromPlayer ? [src] : [];
       if (!list.length) return fail("Usage from the console: /zc:vanish <player>");
       const names = [];
