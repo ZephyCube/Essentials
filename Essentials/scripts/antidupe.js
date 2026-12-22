@@ -10,7 +10,7 @@
 //   portal_protect     items thrown into a Nether portal go back to the nearest player
 //   inventory_sync     remembers what each player carries; after a crash or rejoin, items that are
 //                      more than the last saved count are removed. New items count only after 15 seconds.
-import { world, system } from "@minecraft/server";
+import { world, system, ScriptEventSource } from "@minecraft/server";
 import { tagged } from "./style.js";
 
 const FEEDERS = new Set(["minecraft:hopper", "minecraft:dropper", "minecraft:dispenser"]);
@@ -243,6 +243,36 @@ export function startAntiDupe(on, report) {
   });
 
   // ---------------------------------------------------------------- explosion_protect
+  // The container is broken by script, which land claims never see. With the ZephyCube AdminTools build (zc-compat.js)
+  // every position is asked first; a container in a claim that is safe from explosions stays where it is.
+  let claims = false, seq = 0;
+  const waiting = new Map(); // request id -> { hit, dim }
+  system.afterEvents.scriptEventReceive.subscribe((ev) => {
+    if (ev.sourceType !== ScriptEventSource.Server) return; // only scripts, never /scriptevent
+    if (ev.id === "zc:claimcheck_ready") { claims = true; return; }
+    if (ev.id !== "zc:claimcheck_reply") return;
+    try {
+      const m = JSON.parse(ev.message), w = waiting.get(m.i);
+      if (!w) return;
+      waiting.delete(m.i);
+      dropContainers(w.dim, w.hit.filter((_, i) => m.ok?.[i] === "1"));
+    } catch { }
+  }, { namespaces: ["zc"] });
+  const ping = () => { try { system.sendScriptEvent("zc:claimcheck_ping", ""); } catch { } };
+  system.run(ping);
+  system.runTimeout(ping, 100);
+  function dropContainers(dim, hit) {
+    let n = 0;
+    for (const h of hit) {
+      try {
+        const b = dim.getBlock(h.pos);
+        if (!b || !CONTAINER.test(b.typeId)) continue;
+        breakBlock(dim, h.pos); // drops the container and its contents, like breaking it by hand
+        n++;
+      } catch { }
+    }
+    if (n) report(`an explosion hit ${n} container(s); they dropped intact instead of being destroyed`, { location: hit[0].pos, dimension: dim.id });
+  }
   world.beforeEvents.explosion.subscribe((ev) => {
     try {
       if (!on("explosion_protect")) return;
@@ -254,14 +284,13 @@ export function startAntiDupe(on, report) {
       ev.setImpactedBlocks(keepBlocks);
       const dim = ev.dimension;
       system.run(() => {
-        for (const h of hit) {
-          try {
-            const b = dim.getBlock(h.pos);
-            if (!b || !CONTAINER.test(b.typeId)) continue;
-            breakBlock(dim, h.pos); // drops the container and its contents, like breaking it by hand
-          } catch { }
+        if (!claims) { dropContainers(dim, hit); return; }
+        for (let i = 0; i < hit.length; i += 60) { // script event messages are limited to 2048 characters
+          const part = hit.slice(i, i + 60), id = `es${seq++}`;
+          waiting.set(id, { hit: part, dim });
+          system.runTimeout(() => waiting.delete(id), 40); // no answer: they stay
+          system.sendScriptEvent("zc:claimcheck", JSON.stringify({ i: id, p: "", d: dim.id, a: "explosion", b: part.map((h) => [h.pos.x, h.pos.y, h.pos.z]) }));
         }
-        report(`an explosion hit ${hit.length} container(s); they dropped intact instead of being destroyed`, { location: hit[0].pos, dimension: dim.id });
       });
     } catch { }
   });

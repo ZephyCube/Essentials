@@ -167,6 +167,7 @@ function checkPlayer(player) {
 
 // ---- destroyed items -------------------------------------------------------------------------------------------
 const pickedUp = new Set(); // ids of item entities a player or mob is picking up this tick
+const PORTAL = new Set(["minecraft:portal", "minecraft:end_portal", "minecraft:end_gateway"]);
 function freeDestroyed(info) {
   const lim = limits[info.typeId];
   if (!lim || lim.gen !== info.gen) return;
@@ -181,7 +182,13 @@ function freeDestroyed(info) {
     }
     if (dim.getEntities({ type: "minecraft:hopper_minecart", location: info.loc, maxDistance: 2 }).length) return;
     const fl = { x: Math.floor(info.loc.x), y: Math.floor(info.loc.y), z: Math.floor(info.loc.z) };
-    for (const dy of [0, -1]) if (dim.getBlock({ ...fl, y: fl.y + dy })?.typeId === "minecraft:hopper") return;
+    const { min, max } = dim.heightRange; // below it (the void) there are no blocks to look at
+    const at = (x, y, z) => (y < min || y >= max ? undefined : dim.getBlock({ x, y, z })?.typeId);
+    // went through a portal: it still exists on the other side
+    for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) {
+      if (PORTAL.has(at(fl.x + x, fl.y + y, fl.z + z))) return;
+    }
+    for (const dy of [0, -1]) if (at(fl.x, fl.y + dy, fl.z) === "minecraft:hopper") return;
   } catch { return; }
   lim.count = Math.max(0, lim.count - info.amount);
   save();
