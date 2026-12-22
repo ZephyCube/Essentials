@@ -1,4 +1,4 @@
-# Essentials 2.12.2
+# Essentials 2.12.3
 
 General server add-on: an activity logger with an in-game viewer, a chest scanner, a TPS monitor, InvSee and EnderSee, anti-dupe, double doors, a join welcome message, sitting on stairs, slabs and carpets, an anticheat and an item limiter. Formerly **ZephyCube Log**; logging originally created by iHarvs (@iharvs). Logs are stored in the world, one set per day. Needs Minecraft 1.26.70 or newer (since 2.9.0; the craft, cursor and taming logs need its Script API) and the Essentials resource pack.
 
@@ -32,7 +32,7 @@ Merged from DupeGuard 1.5.0 and Anti Dupe Bundle by GoodmorningDat, rewritten fo
 | Disable bundles (`disable_bundles`) | on | Bundles are disabled: using one is cancelled, and every second a bundle in a player's inventory or off hand is removed and its contents are given back (dropped at their feet if the inventory is full). Crafting a bundle cannot be blocked by a script, but the bundle is removed right away |
 | Anti-dupe: hopper loops (`anti_loop`) | off | Hoppers, droppers or dispensers that feed into each other cannot be made: placing a hopper into one that points at it is cancelled; a dropper/dispenser loop pops off; a loop pushed together by a piston pops off (only the moved blocks are checked) |
 | Anti-dupe: crash drops (`anti_crash_drop`) | off | Items that spawn within 3 blocks of where a player disconnected, in the 3 seconds around it, are removed (crash drop dupe). Drops from a death there (e.g. a combat-log kill) are kept |
-| Anti-dupe: explosion protection (`explosion_protect`) | off | Explosions do not destroy containers: the container and its contents drop intact |
+| Anti-dupe: explosion protection (`explosion_protect`) | off | Explosions do not destroy containers: the container and its contents drop intact. With the ZephyCube build of AdminTools, containers in claims that are safe from explosions stay where they are |
 | Anti-dupe: portal protection (`portal_protect`) | off | Items thrown into a Nether portal are given back to the nearest player (portal dupe) |
 | Anti-dupe: inventory sync (`inventory_sync`) | off | Strict: remembers what each player carries (inventory, armor, off hand and cursor); on join, items above the last saved count are removed. New items count after 15 seconds |
 
@@ -57,7 +57,7 @@ Written for Essentials (the idea came from the add-on "Item Limiter" by Cennac, 
 - Once the limit is reached, picking up another one is blocked, and one that reaches a player's inventory some other way (crafting, a chest) is removed. A stack that only partly fits is cut down to what is left.
 - Creative and spectator players and players with the tag `zc:itemlimit_bypass` are not checked; the item is counted when a survival player gets it.
 - Placing a counted block (beacon, dragon egg, ...) frees its place; breaking it drops a new item that is counted again.
-- Per item options: announce in chat when someone gets one; destroyed items (burnt, void, despawned) free a place (approximate: only counted when a player is within 48 blocks and the item did not merge or go into a hopper); show where the holders are every N minutes.
+- Per item options: announce in chat when someone gets one; destroyed items (burnt, void, despawned) free a place (approximate: only counted when a player is within 48 blocks and the item did not merge, go into a hopper or go through a portal); show where the holders are every N minutes.
 - Reset starts an item's count again from 0: every one out there counts as new, and the first ones players carry are counted again. Removing a limit takes the marks off as players carry the items.
 
 `/zc:itemlimit` opens the menu (operators and players with the tag `zc:itemlimit`): pick an item to change its limit, options, reset or remove it, or add a new one. Also `/zc:itemlimit list`, `set <item> <max>`, `remove <item>`, `reset <item>`, `resetall` (from chat or the console). Saved in the world.
